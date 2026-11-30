@@ -64,6 +64,19 @@ class WhatsAppWebLink
             .'Reply here anytime — happy to help.';
     }
 
+    public static function studentCheckIn(string $studentName, ?string $mentorName = null): string
+    {
+        $greeting = trim($studentName) !== '' ? trim($studentName) : 'there';
+        $withMentor = $mentorName ? " with {$mentorName}" : '';
+
+        return "Hi {$greeting},\n\n"
+            ."Quick check-in from MentorKhoj on your mentorship{$withMentor}:\n\n"
+            ."1. How would you rate your mentor so far (1-5)?\n"
+            ."2. How is your study/prep improving?\n"
+            ."3. Any concerns about your mentorship you'd like us to know?\n\n"
+            .'Reply here anytime — happy to help!';
+    }
+
     public static function mentorWelcome(string $name, ?string $sessionNote = null): string
     {
         $greeting = trim($name) !== '' ? trim($name) : 'there';

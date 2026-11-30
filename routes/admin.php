@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\MentorBookingController;
 use App\Http\Controllers\Admin\MentorSessionPackController;
 use App\Http\Controllers\Admin\MentorEarningsAdminController;
 use App\Http\Controllers\Admin\MentorPayoutsAdminController;
+use App\Http\Controllers\Admin\StudentFollowupsAdminController;
 use App\Http\Controllers\Admin\MentorScheduleAdminController;
 use App\Http\Controllers\Admin\ZohoSettingController;
 use App\Http\Controllers\Admin\SessionChatAdminController;
@@ -135,6 +136,11 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::group(['prefix' => 'mentor-payouts', 'as' => 'mentor-payouts.', 'middleware' => ['module:pos_management']], function () {
             Route::get('/', [MentorPayoutsAdminController::class, 'index'])->name('index');
             Route::post('mark-paid', [MentorPayoutsAdminController::class, 'markPaid'])->name('mark-paid');
+        });
+
+        Route::group(['prefix' => 'student-followups', 'as' => 'student-followups.', 'middleware' => ['module:pos_management']], function () {
+            Route::get('/', [StudentFollowupsAdminController::class, 'index'])->name('index');
+            Route::get('whatsapp/{mentorId}/{menteeId}', [StudentFollowupsAdminController::class, 'whatsapp'])->name('whatsapp');
         });
 
         Route::group(['prefix' => 'schedules', 'as' => 'schedules.', 'middleware' => ['module:pos_management']], function () {
