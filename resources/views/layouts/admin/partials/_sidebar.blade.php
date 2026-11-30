@@ -46,7 +46,7 @@
                     @endif
 
                     @if(Helpers::module_permission_check(MANAGEMENT_SECTION['pos_management']))
-                            <li class="navbar-vertical-aside-has-menu {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*')?'active':''}}">
+                            <li class="navbar-vertical-aside-has-menu {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*')?'active':''}}">
                                 <a class="js-navbar-vertical-aside-menu-link nav-link nav-link-toggle"
                                    href="javascript:" title="{{translate('Bookings')}}">
                                     <i class="tio-calendar-note nav-icon"></i>
@@ -54,7 +54,7 @@
                                         class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">{{translate('Bookings')}}</span>
                                 </a>
                                 <ul class="js-navbar-vertical-aside-submenu nav nav-sub"
-                                    style="display: {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*')?'block':'none'}}">
+                                    style="display: {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*')?'block':'none'}}">
                                     <li class="nav-item {{Request::is('admin/pos/orders')?'active':''}}">
                                         <a class="nav-link " href="{{route('admin.pos.orders')}}"
                                            title="{{translate('All Bookings')}}">
@@ -86,6 +86,19 @@
                                            title="{{translate('Earnings')}}">
                                             <span class="tio-circle nav-indicator-icon"></span>
                                             <span class="text-truncate">{{translate('Earnings')}}</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{Request::is('admin/mentor-payouts*')?'active':''}}">
+                                        <a class="nav-link " href="{{route('admin.mentor-payouts.index')}}"
+                                           title="Mentor Payouts">
+                                            <span class="tio-circle nav-indicator-icon"></span>
+                                            <span class="text-truncate sidebar--badge-container">
+                                                <span>Mentor Payouts</span>
+                                                @php($pendingPayoutCount = \App\Model\Mentor\MentorBooking::where('status', 'completed')->where('mentor_payout_status', 'pending')->where('mentor_net', '>', 0)->count())
+                                                @if($pendingPayoutCount > 0)
+                                                    <span class="badge badge-soft-warning badge-pill ml-1">{{ $pendingPayoutCount }}</span>
+                                                @endif
+                                            </span>
                                         </a>
                                     </li>
                                 </ul>
