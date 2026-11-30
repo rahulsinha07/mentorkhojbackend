@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/mobile-admin.css?v=20260826b">
 </head>
 
-<body class="footer-offset">
+<body class="footer-offset has-navbar-vertical-aside navbar-vertical-aside-show-xl">
 
 <div class="container">
     <div class="row">
@@ -69,8 +69,6 @@
     </div>
 
 </main>
-
-<script src="{{asset('public/assets/admin')}}/js/custom.js"></script>
 
 @stack('script')
 

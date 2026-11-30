@@ -1,5 +1,4 @@
-<div id="headerMain" class="d-none">
-    <header id="header"
+<header id="header"
             class="navbar navbar-expand-lg navbar-fixed navbar-height navbar-flush navbar-container navbar-bordered">
         <div class="navbar-nav-wrap">
             <div class="navbar-nav-wrap-content-left d-xl-none">
@@ -147,6 +146,3 @@
             </div>
         </div>
     </header>
-</div>
-<div id="headerFluid" class="d-none"></div>
-<div id="headerDouble" class="d-none"></div>

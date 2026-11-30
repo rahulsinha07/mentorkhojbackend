@@ -1,5 +1,4 @@
-<div id="sidebarMain" class="d-none">
-    <aside
+<aside
         class="js-navbar-vertical-aside navbar navbar-vertical-aside navbar-vertical navbar-vertical-fixed navbar-expand-xl navbar-bordered  ">
         <div class="navbar-vertical-container text-capitalize">
             <div class="navbar-vertical-footer-offset">
@@ -1073,7 +1072,6 @@
             </div>
         </div>
     </aside>
-</div>
 
 
 @push('script_2')
