@@ -21,7 +21,7 @@
     <script
         src="{{asset('public/assets/admin')}}/vendor/hs-navbar-vertical-aside/hs-navbar-vertical-aside-mini-cache.js"></script>
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
-    <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/custom-helper.css">
+    <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/custom-helper.css?v=20261130a">
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/mobile-admin.css?v=20260826b">
 </head>
 

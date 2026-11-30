@@ -27,4 +27,13 @@
     max-width: 70vw;
 }
 
+/* HSSideNav (vendor.min.js) closes the sidebar at window.innerWidth<=1200,
+   but Bootstrap's d-xl-none hides the only button that reopens it at
+   window.innerWidth>=1200 -- at exactly 1200px both are true, so the
+   sidebar is closed with no visible way to open it. Force the toggle
+   visible whenever the plugin has actually closed the sidebar. */
+body.navbar-vertical-aside-closed-mode .navbar-nav-wrap-content-left.d-xl-none {
+    display: block !important;
+}
+
 
