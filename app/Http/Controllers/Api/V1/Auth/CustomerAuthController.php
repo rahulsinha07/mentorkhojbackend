@@ -688,7 +688,7 @@ class CustomerAuthController extends Controller
                 $user->save();
             }
 
-            return $this->issueCustomerToken($user, $request);
+            return $this->issueCustomerToken($user, $request, 'AuthToken', false);
         }
 
         if ($request['medium'] != 'apple' && strcmp($email, $data['email']) === 0) {
@@ -714,7 +714,7 @@ class CustomerAuthController extends Controller
                 $this->syncSocialProfile($user, $data, $request['medium']);
             }
 
-            return $this->issueCustomerToken($user, $request);
+            return $this->issueCustomerToken($user, $request, 'AuthToken', false);
         }
 
         $errors = [];
@@ -916,11 +916,18 @@ class CustomerAuthController extends Controller
         }
     }
 
-    private function issueCustomerToken(User $user, Request $request, string $tokenName = 'AuthToken'): JsonResponse
+    /**
+     * $enforcePortal is false for social login: Google/Facebook/LinkedIn/Apple already prove the
+     * person's identity, so rejecting their own account over a UI toggle mismatch (student vs
+     * mentor) only locks them out — it isn't protecting anything a password-based portal gate does.
+     */
+    private function issueCustomerToken(User $user, Request $request, string $tokenName = 'AuthToken', bool $enforcePortal = true): JsonResponse
     {
-        $portalError = AccountTypeLogic::validateLoginPortal($user, $request->input('login_as'));
-        if ($portalError) {
-            return $portalError;
+        if ($enforcePortal) {
+            $portalError = AccountTypeLogic::validateLoginPortal($user, $request->input('login_as'));
+            if ($portalError) {
+                return $portalError;
+            }
         }
 
         AccountTypeLogic::recordLoginPortal($user, $request->input('login_as'));
