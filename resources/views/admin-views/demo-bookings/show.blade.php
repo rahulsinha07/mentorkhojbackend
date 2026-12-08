@@ -76,8 +76,30 @@
                             <dd class="col-sm-8">{{ is_array($booking->subjects) ? implode(', ', $booking->subjects) : '—' }}</dd>
                             <dt class="col-sm-4">Source / UTM</dt>
                             <dd class="col-sm-8">{{ $booking->source }} · {{ $booking->utm_source }} / {{ $booking->utm_medium }} / {{ $booking->utm_campaign }}</dd>
-                            <dt class="col-sm-4">Email sent</dt>
-                            <dd class="col-sm-8">{{ $booking->email_sent_at ?: '—' }}</dd>
+                            <dt class="col-sm-4">Student email</dt>
+                            <dd class="col-sm-8">
+                                @if(!$booking->email)
+                                    <span class="text-muted">no email on this lead</span>
+                                @elseif($booking->email_student_sent_at ?? null)
+                                    <span class="text-success">sent {{ $booking->email_student_sent_at }}</span>
+                                @else
+                                    <span class="text-danger">not sent</span>
+                                @endif
+                            </dd>
+                            <dt class="col-sm-4">Admin alert</dt>
+                            <dd class="col-sm-8">
+                                @if($booking->email_admin_sent_at ?? null)
+                                    <span class="text-success">sent {{ $booking->email_admin_sent_at }}</span>
+                                @else
+                                    <span class="text-danger">not sent</span>
+                                @endif
+                                @if(!($booking->email_student_sent_at ?? null) || !($booking->email_admin_sent_at ?? null))
+                                    <form method="post" action="{{ route('admin.demo-bookings.resend-email', $booking->id) }}" class="d-inline ml-2">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Retry failed email(s)</button>
+                                    </form>
+                                @endif
+                            </dd>
                             <dt class="col-sm-4">Created</dt>
                             <dd class="col-sm-8">{{ $booking->created_at }}</dd>
                         </dl>

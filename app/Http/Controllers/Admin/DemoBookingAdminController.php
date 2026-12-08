@@ -161,6 +161,20 @@ class DemoBookingAdminController extends Controller
             ->with('success', $message);
     }
 
+    public function resendEmail(int $id, DemoBookingMailService $mail)
+    {
+        $booking = DemoBooking::findOrFail($id);
+        $result = $mail->resendFailedConfirmationEmails($booking);
+
+        $parts = [];
+        $parts[] = 'Student email: ' . $result['email_student'];
+        $parts[] = 'Admin alert: ' . $result['email_admin'];
+
+        return redirect()
+            ->route('admin.demo-bookings.show', $booking->id)
+            ->with('success', implode(' · ', $parts));
+    }
+
     public function destroyMentor(int $id, int $mentorId)
     {
         $booking = DemoBooking::findOrFail($id);

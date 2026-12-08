@@ -1,23 +1,27 @@
-<!DOCTYPE html>
-<html>
-<body style="font-family: sans-serif; color: #0f172a; line-height: 1.6;">
-  <h2>Demo booked — {{ $label }}</h2>
-  <p>Hi {{ $booking->name }},</p>
-  <p>Your free demo for <strong>{{ $label }}</strong> is confirmed.</p>
+@include('email-templates.form._header')
 
-  <p><strong>Booking reference:</strong> {{ $booking->booking_ref }}</p>
-  <p><strong>Program:</strong> {{ $label }} Free Demo</p>
-  <p><strong>Mobile:</strong> {{ $booking->phone }}</p>
-  @if($booking->email)
-  <p><strong>Email:</strong> {{ $booking->email }}</p>
-  @endif
-  @if($booking->stage)
-  <p><strong>Stage:</strong> {{ $booking->stage }}</p>
-  @endif
+<h1 style="margin:0 0 8px;font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;line-height:1.2;">Demo booked — {{ $label }}</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#475569;">
+    Hi {{ $booking->name }}, your free demo for <strong>{{ $label }}</strong> is confirmed.
+</p>
 
-  <p style="color: #059669;"><strong>100% FREE</strong> — no payment required.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:24px;">
+    <tr>
+        <td style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px;">
+            <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong style="color:#0f172a;">Booking reference</strong><br>{{ $booking->booking_ref }}</p>
+            <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong style="color:#0f172a;">Program</strong><br>{{ $label }} Free Demo</p>
+            <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong style="color:#0f172a;">Mobile</strong><br>{{ $booking->phone }}</p>
+            @if($booking->email)
+            <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong style="color:#0f172a;">Email</strong><br>{{ $booking->email }}</p>
+            @endif
+            @if($booking->stage)
+            <p style="margin:0;font-size:14px;color:#334155;"><strong style="color:#0f172a;">Stage</strong><br>{{ $booking->stage }}</p>
+            @endif
+        </td>
+    </tr>
+</table>
 
-  <p>We'll contact you on WhatsApp shortly to schedule your demo call.</p>
-  <p>— MentorKhoj Team</p>
-</body>
-</html>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#059669;font-weight:700;">100% FREE — no payment required.</p>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">We'll contact you on WhatsApp shortly to schedule your demo call.</p>
+
+@include('email-templates.form._footer')

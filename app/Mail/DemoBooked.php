@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\CentralLogics\FormMailLogic;
 use App\Model\DemoBooking;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -29,6 +30,7 @@ class DemoBooked extends Mailable
             ->view('emails.demo-booked', [
                 'booking' => $this->booking,
                 'label' => $label,
+                'brand' => FormMailLogic::brandContext(),
             ]);
     }
 }

@@ -37,6 +37,8 @@ class DemoBooking extends Model
         'message',
         'status',
         'email_sent_at',
+        'email_student_sent_at',
+        'email_admin_sent_at',
         'admin_notes',
         'last_communication_at',
         'user_id',
@@ -46,6 +48,8 @@ class DemoBooking extends Model
     protected $casts = [
         'subjects' => 'array',
         'email_sent_at' => 'datetime',
+        'email_student_sent_at' => 'datetime',
+        'email_admin_sent_at' => 'datetime',
         'last_communication_at' => 'datetime',
     ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\CentralLogics\FormMailLogic;
 use App\Model\DemoBooking;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -25,6 +26,8 @@ class DemoMentorAssigned extends Mailable
         $fromName = config('mail.from.name') ?: 'MentorKhoj';
         $cc = env('MENTORKHOJ_NOTIFY_EMAIL', 'mentorkhoj@gmail.com');
 
+        $mentorName = trim((string) ($this->booking->assignedMentors()->orderByDesc('demo_booking_mentors.assigned_at')->first()?->display_name ?? ''));
+
         $mail = $this->subject('Your MentorKhoj mentor is ready')
             ->from($fromEmail, $fromName)
             ->replyTo($fromEmail, 'MentorKhoj Support')
@@ -32,6 +35,8 @@ class DemoMentorAssigned extends Mailable
                 'booking' => $this->booking,
                 'ctaUrl' => $this->ctaUrl,
                 'hasAccount' => $this->hasAccount,
+                'mentorName' => $mentorName !== '' ? $mentorName : null,
+                'brand' => FormMailLogic::brandContext(),
             ]);
 
         if ($this->ccOps && $cc) {
