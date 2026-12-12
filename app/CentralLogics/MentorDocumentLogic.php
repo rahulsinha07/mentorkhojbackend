@@ -26,7 +26,7 @@ class MentorDocumentLogic
      */
     public static function resolvePayableAmounts(Mentor $mentor, MentorDocument $document): array
     {
-        return MentorBookingLogic::resolvePayableAmountsForPrice($mentor, (float) $document->price);
+        return MentorBookingLogic::resolvePayableAmountsForPrice($mentor, (float) $document->price, MentorLogic::platformFeePercent());
     }
 
     public static function createPurchase(

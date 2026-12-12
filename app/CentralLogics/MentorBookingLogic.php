@@ -21,16 +21,18 @@ class MentorBookingLogic
      */
     public static function resolvePayableAmounts(Mentor $mentor, MentorService $service): array
     {
-        return self::resolvePayableAmountsForPrice($mentor, (float) $service->price);
+        return self::resolvePayableAmountsForPrice($mentor, (float) $service->price, MentorLogic::directBookingPlatformFeePercent());
     }
 
     /**
      * Resolve charge amounts for any priced item (session or document bundle).
      * Free items (price <= 0) → amount 10 + GST; mentor_net 0 (fee is platform-only).
+     * $feePercent is the caller's choice: direct bookings use the direct-booking
+     * rate, document purchases use the shared/global rate — see callers.
      *
      * @return array{amount: float, tax_amount: float, platform_fee: float, mentor_net: float, total: float, is_free_session: bool}
      */
-    public static function resolvePayableAmountsForPrice(Mentor $mentor, float $price): array
+    public static function resolvePayableAmountsForPrice(Mentor $mentor, float $price, float $feePercent): array
     {
         $servicePrice = $price;
 
@@ -53,7 +55,6 @@ class MentorBookingLogic
 
         $amount = $servicePrice;
         $taxAmount = self::calculateTaxAmount($mentor, $amount);
-        $feePercent = MentorLogic::platformFeePercent();
         $platformFee = round($amount * ($feePercent / 100), 2);
         $mentorNet = round($amount - $platformFee, 2);
 
@@ -122,6 +123,7 @@ class MentorBookingLogic
 
         if ($booking->payment_status === 'paid') {
             MentorEarningsLogic::creditBooking($booking);
+            self::ensureZohoMeetingForDirectBooking($booking);
         }
 
         MentorBookingMailLogic::maybeSendAfterPayment($booking);
@@ -242,6 +244,7 @@ class MentorBookingLogic
             if (!$booking->earnings()->exists()) {
                 MentorEarningsLogic::creditBooking($booking);
             }
+            self::ensureZohoMeetingForDirectBooking($booking);
         } elseif (in_array($orderPayment, ['unpaid', 'failed'], true)) {
             if ($booking->payment_status !== 'paid') {
                 $booking->payment_status = $orderPayment === 'failed' ? 'failed' : 'pending';
@@ -266,6 +269,23 @@ class MentorBookingLogic
         if ($previousStatus !== 'confirmed' && $booking->status === 'confirmed') {
             MentorBookingMailLogic::sendMenteeConfirmedEmail($booking);
         }
+    }
+
+    /**
+     * Direct bookings already carry a mentee-chosen preferred_date/time, but
+     * Zoho meeting creation otherwise only ran from the mentor's separate,
+     * manual "confirm/schedule" action — leaving paid direct bookings with
+     * no meeting link unless a mentor remembered that extra step. Create it
+     * automatically as soon as the booking is real (paid), without touching
+     * that manual confirm flow or booking status.
+     */
+    private static function ensureZohoMeetingForDirectBooking(MentorBooking $booking): void
+    {
+        if ($booking->zoho_meeting_id || !$booking->preferred_date || !$booking->preferred_time) {
+            return;
+        }
+
+        MentorSessionLifecycleLogic::ensureZohoMeetingForDirectBooking($booking);
     }
 
     public static function markPaid(MentorBooking $booking, ?Order $order = null): MentorBooking

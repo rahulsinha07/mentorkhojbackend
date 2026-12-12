@@ -146,7 +146,7 @@ class InvoiceWhatsAppLogic
     public static function mentorAgreementShareText(Invoice $invoice, Mentor $mentor, ?string $pdfUrl = null): string
     {
         $mentorName = $mentor->display_name ?? 'Mentor';
-        $feePercent = MentorLogic::platformFeePercent();
+        $feePercent = MentorAgreementLogic::feePercentForInvoice($invoice);
 
         $text = "Mentor Service Agreement — {$mentorName}\n"
             . "Invoice: {$invoice->invoice_number}\n"

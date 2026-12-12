@@ -92,6 +92,12 @@ class MentorEarningsLogic
         }
 
         $label = $menteeName ? "Session completed — {$menteeName}" : 'Session completed';
+        // Direct bookings (no session_credit_id) bill at the direct-booking rate;
+        // pack-derived bookings and document earnings keep the shared rate.
+        $isDirectBooking = $earning->type === 'booking' && $booking && !$booking->session_credit_id;
+        $feePercent = $isDirectBooking
+            ? MentorLogic::directBookingPlatformFeePercent()
+            : MentorLogic::platformFeePercent();
 
         return [
             'id' => $earning->id,
@@ -104,7 +110,7 @@ class MentorEarningsLogic
             'mentee_name' => $menteeName,
             'session_date' => $sessionDate,
             'description' => $label,
-            'platform_fee_percent' => MentorLogic::platformFeePercent(),
+            'platform_fee_percent' => $feePercent,
             // Null for document-purchase earnings (no booking) — payout_status
             // is only tracked per MentorBooking today.
             'payout_status' => $booking?->mentor_payout_status,

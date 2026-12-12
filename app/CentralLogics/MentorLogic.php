@@ -80,6 +80,13 @@ class MentorLogic
         return $setting ? (float) $setting->value : 10.0;
     }
 
+    /** Fee rate for a direct website booking of a mentor's service (not a session-pack or document purchase). */
+    public static function directBookingPlatformFeePercent(): float
+    {
+        $setting = BusinessSetting::where('key', 'mentor_direct_booking_platform_fee_percent')->first();
+        return $setting ? (float) $setting->value : 20.0;
+    }
+
     public static function formatPublic(Mentor $mentor, bool $includeDisabledServices = false): array
     {
         $services = $includeDisabledServices

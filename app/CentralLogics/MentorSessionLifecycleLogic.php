@@ -441,6 +441,19 @@ class MentorSessionLifecycleLogic
     }
 
     /**
+     * Public entry point for MentorBookingLogic to create a direct booking's
+     * Zoho meeting as soon as it's paid, reusing the exact same logic the
+     * manual mentor "confirm/schedule" action already uses — just called
+     * from one more place. Saves the booking itself so callers don't have
+     * to remember to (applyZohoMeetingLink only mutates in memory).
+     */
+    public static function ensureZohoMeetingForDirectBooking(MentorBooking $booking): void
+    {
+        self::applyZohoMeetingLink($booking, []);
+        $booking->save();
+    }
+
+    /**
      * Auto-generates a Zoho Meeting join link for a session being confirmed
      * (fresh schedule, direct reschedule, or an approved reschedule request).
      *

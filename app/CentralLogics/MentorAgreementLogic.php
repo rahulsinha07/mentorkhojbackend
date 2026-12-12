@@ -140,10 +140,18 @@ class MentorAgreementLogic
         return collect();
     }
 
+    /** Direct-booking invoices bill at the direct-booking rate; everything else (packs, etc.) keeps the shared rate. */
+    public static function feePercentForInvoice(Invoice $invoice): float
+    {
+        return $invoice->source_type === 'mentor_booking'
+            ? MentorLogic::directBookingPlatformFeePercent()
+            : MentorLogic::platformFeePercent();
+    }
+
     /** @return array<string, mixed> */
     public static function commercialBreakdown(Invoice $invoice, Mentor $mentor): array
     {
-        $feePercent = MentorLogic::platformFeePercent();
+        $feePercent = self::feePercentForInvoice($invoice);
         $lines = [];
         $totalGross = 0.0;
         $totalFee = 0.0;
@@ -206,7 +214,7 @@ class MentorAgreementLogic
         $payout = static::parsePayoutDetails($mentor);
         $upiId = trim((string) ($payout['upi_id'] ?? ''));
         $replacements = [
-            '{platform_fee_percent}' => (string) MentorLogic::platformFeePercent(),
+            '{platform_fee_percent}' => (string) self::feePercentForInvoice($invoice),
             '{mentor_name}' => $mentor->display_name ?? 'Mentor',
             '{upi_id}' => $upiId !== '' ? $upiId : 'not yet registered',
             '{invoice_number}' => $invoice->invoice_number,
@@ -229,7 +237,7 @@ class MentorAgreementLogic
         $payout = static::parsePayoutDetails($mentor);
         $upiId = trim((string) ($payout['upi_id'] ?? ''));
         $replacements = [
-            '{platform_fee_percent}' => (string) MentorLogic::platformFeePercent(),
+            '{platform_fee_percent}' => (string) self::feePercentForInvoice($invoice),
             '{mentor_name}' => $mentor->display_name ?? 'Mentor',
             '{upi_id}' => $upiId !== '' ? $upiId : 'not yet registered',
             '{invoice_number}' => $invoice->invoice_number,
