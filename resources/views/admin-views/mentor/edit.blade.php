@@ -202,6 +202,16 @@
                                 </label>
                             </div>
                             <div class="form-group">
+                                <label class="toggle-switch d-flex align-items-center" title="{{ translate('Lets this mentor browse and flag errors in Previous Year Questions content.') }}">
+                                    <input type="checkbox"
+                                        onclick="status_change_alert('{{ route('admin.mentor.pyq-access', [$mentor->id, $mentor->pyq_access_enabled ? 0 : 1]) }}', '{{ $mentor->pyq_access_enabled ? translate('you want to revoke PYQ validator access for this mentor') : translate('you want to grant PYQ validator access to this mentor') }}', event)"
+                                        class="toggle-switch-input"
+                                        {{ $mentor->pyq_access_enabled ? 'checked' : '' }}>
+                                    <span class="toggle-switch-label"><span class="toggle-switch-indicator"></span></span>
+                                    <span class="ml-2">{{ translate('PYQ validator access') }}</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
                                 <label class="input-label">{{ translate('Profile discount') }}</label>
                                 <input type="number" name="profile_discount" class="form-control" min="0" step="0.01"
                                        value="{{ old('profile_discount', $mentor->profile_discount ?? 0) }}">

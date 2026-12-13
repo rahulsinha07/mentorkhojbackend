@@ -87,6 +87,32 @@
             </div>
         </div>
 
+        <div class="card mb-3">
+            <div class="card-header"><h5 class="card-title mb-0">Bulk import questions (CSV)</h5></div>
+            <div class="card-body">
+                <p class="text-muted mb-2">
+                    Columns: <code>subject, topic, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, marks, difficulty, explanation</code>.
+                    Subject/topic must match names already set up for this exam. Re-uploading the same file is safe — duplicate rows are skipped.
+                </p>
+                <a href="{{ route('admin.pyq.papers.questions.bulk-template', $paper->id) }}" class="d-inline-block mb-3">Download CSV template</a>
+                @if (session('pyq_import_errors') && count(session('pyq_import_errors')) > 0)
+                    <div class="alert alert-soft-warning">
+                        <strong>{{ count(session('pyq_import_errors')) }} row(s) skipped:</strong>
+                        <ul class="mb-0">
+                            @foreach(session('pyq_import_errors') as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                <form method="post" action="{{ route('admin.pyq.papers.questions.bulk-import', $paper->id) }}" enctype="multipart/form-data" class="form-inline">
+                    @csrf
+                    <input type="file" name="csv_file" accept=".csv,text/csv" class="form-control mr-2" required>
+                    <button type="submit" class="btn btn--primary">Import</button>
+                </form>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header"><h5 class="card-title mb-0">Questions <span class="badge badge-soft-secondary">{{ $questions->count() }}</span></h5></div>
             <div class="table-responsive">

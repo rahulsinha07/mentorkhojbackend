@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Mentor\MentorDocumentManagementController;
 use App\Http\Controllers\Api\V1\Mentor\MentorEarningsController;
 use App\Http\Controllers\Api\V1\Mentor\MentorFavoriteController;
 use App\Http\Controllers\Api\V1\Mentor\MentorPublicController;
+use App\Http\Controllers\Api\V1\Mentor\MentorPyqController;
 use App\Http\Controllers\Api\V1\Mentor\MentorServiceController;
 use App\Http\Controllers\Api\V1\Mentor\PrepBoardController;
 use Illuminate\Support\Facades\Route;
@@ -131,5 +132,13 @@ Route::group(['namespace' => 'Api\V1\Mentor'], function () {
         Route::get('share/compose/{templateSlug}', [MentorDashboardController::class, 'composeShare']);
         Route::post('share/log', [MentorDashboardController::class, 'logShare']);
         Route::put('share/caption', [MentorDashboardController::class, 'updateShareCaption']);
+
+        Route::get('pyq/exams', [MentorPyqController::class, 'exams']);
+        Route::get('pyq/exams/{slug}/papers', [MentorPyqController::class, 'papers']);
+        Route::get('pyq/exams/{slug}/heatmap', [MentorPyqController::class, 'heatmap']);
+        Route::get('pyq/exams/{slug}/questions', [MentorPyqController::class, 'questions']);
+        Route::get('pyq/papers/{id}/file', [MentorPyqController::class, 'paperFile']);
+        Route::get('pyq/questions/{id}', [MentorPyqController::class, 'questionDetail']);
+        Route::post('pyq/questions/{id}/flag', [MentorPyqController::class, 'flagQuestion']);
     });
 });

@@ -11,6 +11,48 @@
         </div>
 
         <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Mentor-flagged questions</h5>
+                <span class="badge badge-soft-secondary">{{ $flags->count() }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-borderless table-thead-bordered table-nowrap card-table mb-0">
+                    <thead class="thead-light">
+                    <tr>
+                        <th>Question</th>
+                        <th>Mentor</th>
+                        <th>Reason</th>
+                        <th>Note</th>
+                        <th>Flagged</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($flags as $flag)
+                        <tr>
+                            <td>{{ \Illuminate\Support\Str::limit($flag->question->question_text ?? '—', 80) }}</td>
+                            <td>{{ $flag->mentor->display_name ?? '—' }}</td>
+                            <td><span class="badge badge-soft-warning">{{ str_replace('_', ' ', $flag->reason) }}</span></td>
+                            <td>{{ \Illuminate\Support\Str::limit($flag->note ?? '', 60) ?: '—' }}</td>
+                            <td>{{ $flag->created_at?->format('d M Y') }}</td>
+                            <td class="text-right">
+                                <form method="post" action="{{ route('admin.pyq.flags.resolve', $flag->id) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-xs btn-soft-success">Resolve</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center p-3 text-muted">No open flags</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3">
             <div class="card-header"><h5 class="card-title mb-0">Add exam</h5></div>
             <div class="card-body">
                 <form method="post" action="{{ route('admin.pyq.exams.store') }}" class="row g-2 align-items-end">

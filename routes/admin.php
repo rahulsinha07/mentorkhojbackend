@@ -153,7 +153,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('papers', [PyqAdminController::class, 'storePaper'])->name('papers.store');
             Route::get('papers/{paperId}', [PyqAdminController::class, 'paperQuestions'])->name('papers.questions');
             Route::post('papers/{paperId}/questions', [PyqAdminController::class, 'storeQuestion'])->name('papers.questions.store');
+            Route::post('papers/{paperId}/questions/bulk-import', [PyqAdminController::class, 'bulkImportQuestions'])->name('papers.questions.bulk-import');
+            Route::get('papers/{paperId}/questions/bulk-template', [PyqAdminController::class, 'bulkImportTemplate'])->name('papers.questions.bulk-template');
             Route::delete('papers/{paperId}/questions/{questionId}', [PyqAdminController::class, 'destroyQuestion'])->name('papers.questions.destroy');
+            Route::post('flags/{flagId}/resolve', [PyqAdminController::class, 'resolveFlag'])->name('flags.resolve');
         });
 
         Route::group(['prefix' => 'schedules', 'as' => 'schedules.', 'middleware' => ['module:pos_management']], function () {
@@ -270,6 +273,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('status/{id}/{status}', [MentorController::class, 'status'])->name('status');
             Route::get('publish/{id}/{is_published}', [MentorController::class, 'publish'])->name('publish');
             Route::get('feature/{id}/{is_featured}', [MentorController::class, 'feature'])->name('feature');
+            Route::get('pyq-access/{id}/{pyq_access_enabled}', [MentorController::class, 'togglePyqAccess'])->name('pyq-access');
             Route::delete('delete/{id}', [MentorController::class, 'delete'])->name('delete');
         });
 

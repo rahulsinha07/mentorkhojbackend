@@ -15,6 +15,7 @@ class Mentor extends Model
     protected $casts = [
         'is_published' => 'boolean',
         'is_featured' => 'boolean',
+        'pyq_access_enabled' => 'boolean',
         'profile_discount' => 'float',
         'view_count' => 'integer',
         'welcome_email_sent_at' => 'datetime',
@@ -35,6 +36,7 @@ class Mentor extends Model
         'status',
         'is_published',
         'is_featured',
+        'pyq_access_enabled',
         'profile_discount',
         'discount_type',
         'view_count',

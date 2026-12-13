@@ -365,6 +365,21 @@ class MentorController extends Controller
         return back();
     }
 
+    public function togglePyqAccess(Request $request): RedirectResponse
+    {
+        $mentor = $this->mentor->find($request->id);
+        if (!$mentor) {
+            Toastr::error(translate('mentor not found'));
+            return back();
+        }
+
+        $mentor->pyq_access_enabled = (bool) $request->pyq_access_enabled;
+        $mentor->save();
+
+        Toastr::success(translate('PYQ validator access updated!'));
+        return back();
+    }
+
     public function delete(Request $request): RedirectResponse
     {
         $mentor = $this->mentor->find($request->id);
