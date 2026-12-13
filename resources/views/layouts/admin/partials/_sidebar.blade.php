@@ -46,7 +46,7 @@
                     @endif
 
                     @if(Helpers::module_permission_check(MANAGEMENT_SECTION['pos_management']))
-                            <li class="navbar-vertical-aside-has-menu {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*') || Request::is('admin/student-followups*')?'active':''}}">
+                            <li class="navbar-vertical-aside-has-menu {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*') || Request::is('admin/student-followups*') || Request::is('admin/invoices*') || Request::is('admin/pyq*')?'active':''}}">
                                 <a class="js-navbar-vertical-aside-menu-link nav-link nav-link-toggle"
                                    href="javascript:" title="{{translate('Bookings')}}">
                                     <i class="tio-calendar-note nav-icon"></i>
@@ -54,7 +54,7 @@
                                         class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">{{translate('Bookings')}}</span>
                                 </a>
                                 <ul class="js-navbar-vertical-aside-submenu nav nav-sub"
-                                    style="display: {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*') || Request::is('admin/student-followups*')?'block':'none'}}">
+                                    style="display: {{Request::is('admin/pos*') || Request::is('admin/session-packs*') || Request::is('admin/earnings*') || Request::is('admin/schedules*') || Request::is('admin/mentor-payouts*') || Request::is('admin/student-followups*') || Request::is('admin/invoices*') || Request::is('admin/pyq*')?'block':'none'}}">
                                     <li class="nav-item {{Request::is('admin/pos/orders')?'active':''}}">
                                         <a class="nav-link " href="{{route('admin.pos.orders')}}"
                                            title="{{translate('All Bookings')}}">
@@ -106,6 +106,26 @@
                                            title="Student Follow-ups">
                                             <span class="tio-circle nav-indicator-icon"></span>
                                             <span class="text-truncate">Student Follow-ups</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{Request::is('admin/invoices*')?'active':''}}">
+                                        <a class="nav-link " href="{{route('admin.invoices.list')}}"
+                                           title="Invoices">
+                                            <span class="tio-circle nav-indicator-icon"></span>
+                                            <span class="text-truncate sidebar--badge-container">
+                                                <span>Invoices</span>
+                                                @php($invoiceCount = \App\Model\Invoice\Invoice::count())
+                                                @if($invoiceCount > 0)
+                                                    <span class="badge badge-soft-info badge-pill ml-1">{{ $invoiceCount }}</span>
+                                                @endif
+                                            </span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{Request::is('admin/pyq*')?'active':''}}">
+                                        <a class="nav-link " href="{{route('admin.pyq.index')}}"
+                                           title="PYQ">
+                                            <span class="tio-circle nav-indicator-icon"></span>
+                                            <span class="text-truncate">PYQ</span>
                                         </a>
                                     </li>
                                 </ul>

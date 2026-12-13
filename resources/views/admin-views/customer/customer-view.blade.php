@@ -30,6 +30,9 @@
                     <button type="button" class="btn btn-sm btn--primary" data-toggle="modal" data-target="#addSessionCreditsModal">
                         <i class="tio-add"></i> {{ translate('Add sessions') }}
                     </button>
+                    <button type="button" class="btn btn-sm btn-soft-secondary" data-toggle="modal" data-target="#addPyqAccessModal">
+                        <i class="tio-book"></i> {{ translate('Unlock PYQ access') }}
+                    </button>
                     @if(($sessionCredits ?? collect())->isNotEmpty())
                         <button type="button" class="btn btn-sm btn-soft-info" data-toggle="modal" data-target="#scheduleFromCreditsModal">
                             <i class="tio-calendar"></i> {{ translate('Schedule sessions') }}
@@ -160,6 +163,47 @@
                             @empty
                                 <tr>
                                     <td colspan="10" class="text-center p-3 text-muted">{{ translate('No sessions booked yet') }}</td>
+                                </tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">{{ translate('PYQ access') }}
+                            <span class="badge badge-soft-secondary">{{ ($pyqAccess ?? collect())->count() }}</span>
+                        </h5>
+                        <button type="button" class="btn btn-xs btn--primary" data-toggle="modal" data-target="#addPyqAccessModal">{{ translate('Add') }}</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-borderless table-thead-bordered table-nowrap card-table mb-0">
+                            <thead class="thead-light">
+                            <tr>
+                                <th>{{ translate('Exam') }}</th>
+                                <th>{{ translate('Granted') }}</th>
+                                <th>{{ translate('Expires') }}</th>
+                                <th class="text-center">{{ translate('Status') }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @forelse(($pyqAccess ?? collect()) as $access)
+                                <tr>
+                                    <td>{{ $access->exam?->name ?? '—' }}</td>
+                                    <td>{{ $access->granted_at?->format('d M Y') ?? '—' }}</td>
+                                    <td>{{ $access->expires_at?->format('d M Y') ?? '—' }}</td>
+                                    <td class="text-center">
+                                        @if($access->isCurrentlyActive())
+                                            <span class="badge badge-soft-success">{{ translate('Active') }}</span>
+                                        @else
+                                            <span class="badge badge-soft-secondary">{{ translate('Expired') }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="text-center p-3 text-muted">{{ translate('No PYQ access granted yet') }}</td>
                                 </tr>
                             @endforelse
                             </tbody>
@@ -631,6 +675,71 @@
         </div>
     </div>
 
+    <div class="modal fade" id="addPyqAccessModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" action="{{ route('admin.customer.pyq-access.store', $customer->id) }}" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ translate('Unlock PYQ access') }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">{{ translate('Pick every exam this student should get Previous Year Questions access to, and for how long. Picking an exam they already have renews it with this validity.') }}</p>
+                    <div class="form-group">
+                        <label>{{ translate('Exams') }}</label>
+                        <div>
+                            @forelse(($pyqExams ?? collect()) as $exam)
+                                <div class="custom-control custom-checkbox mb-1">
+                                    <input type="checkbox" class="custom-control-input" id="pyqExam{{ $exam->id }}" name="exam_ids[]" value="{{ $exam->id }}">
+                                    <label class="custom-control-label" for="pyqExam{{ $exam->id }}">{{ $exam->name }}</label>
+                                </div>
+                            @empty
+                                <p class="text-muted small mb-0">{{ translate('No exams configured yet. Add exams in the PYQ admin section first.') }}</p>
+                            @endforelse
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ translate('Validity') }}</label>
+                        <div class="mb-2">
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" id="pyqValidityUnitMonths" name="validity_unit" value="months" class="custom-control-input" checked>
+                                <label class="custom-control-label" for="pyqValidityUnitMonths">{{ translate('Months') }}</label>
+                            </div>
+                            <div class="custom-control custom-radio custom-control-inline">
+                                <input type="radio" id="pyqValidityUnitDays" name="validity_unit" value="days" class="custom-control-input">
+                                <label class="custom-control-label" for="pyqValidityUnitDays">{{ translate('Days') }}</label>
+                            </div>
+                        </div>
+                        <select name="validity_value" id="pyqValidityMonthsSelect" class="form-control">
+                            <option value="1">{{ translate('1 month') }}</option>
+                            <option value="2">{{ translate('2 months') }}</option>
+                            <option value="3" selected>{{ translate('3 months') }}</option>
+                            <option value="6">{{ translate('6 months') }}</option>
+                            <option value="12">{{ translate('12 months') }}</option>
+                        </select>
+                        <select name="validity_value" id="pyqValidityDaysSelect" class="form-control" style="display:none;" disabled>
+                            <option value="7">{{ translate('7 days') }}</option>
+                            <option value="15">{{ translate('15 days') }}</option>
+                            <option value="30">{{ translate('30 days') }}</option>
+                            <option value="45">{{ translate('45 days') }}</option>
+                            <option value="60">{{ translate('60 days') }}</option>
+                            <option value="90">{{ translate('90 days') }}</option>
+                        </select>
+                        <small class="text-muted">{{ translate('After this period, access is automatically revoked and the exam shows locked again for the student.') }}</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label>{{ translate('Notes') }}</label>
+                        <textarea name="notes" class="form-control" rows="2" maxlength="2000"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ translate('Close') }}</button>
+                    <button type="submit" class="btn btn--primary">{{ translate('Unlock PYQ access') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal fade" id="scheduleFromCreditsModal" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
             <form method="post" action="{{ route('admin.customer.session-credits.schedule', $customer->id) }}" class="modal-content" id="scheduleFromCreditsForm" novalidate>
@@ -1048,6 +1157,25 @@
 
         $('input[name="pack_type"]').on('change', applySessionCreditsPackType);
         applySessionCreditsPackType();
+
+        // PYQ access validity: months uses calendar-month math, days is a
+        // plain day count -- only the selected unit's <select> is enabled
+        // so just one `validity_value` reaches the server.
+        function applyPyqValidityUnit() {
+            const unit = $('input[name="validity_unit"]:checked').val() || 'months';
+            const isMonths = unit === 'months';
+            $('#pyqValidityMonthsSelect').toggle(isMonths).prop('disabled', !isMonths);
+            $('#pyqValidityDaysSelect').toggle(!isMonths).prop('disabled', isMonths);
+        }
+        $('input[name="validity_unit"]').on('change', applyPyqValidityUnit);
+        applyPyqValidityUnit();
+
+        $('#addPyqAccessModal').on('show.bs.modal', function () {
+            $('#addPyqAccessModal input[name="exam_ids[]"]').prop('checked', false);
+            $('#pyqValidityUnitMonths').prop('checked', true);
+            $('#pyqValidityMonthsSelect').val('3');
+            applyPyqValidityUnit();
+        });
     </script>
 @endpush
 <script>

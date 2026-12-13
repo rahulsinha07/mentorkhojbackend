@@ -37,6 +37,69 @@
                 </div>
             </div>
 
+            <div class="card mb-10px">
+                <div class="card-body">
+                    <div class="btn--container justify-content-between align-items-center mb-2 pb-1">
+                        <h5 class="card-title mb-2">
+                            <img src="{{asset('/public/assets/admin/img/business-analytics.png')}}" alt="" class="card-icon">
+                            Session Packs
+                        </h5>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Every time a mentorship pack is added or renewed for a student, whether a brand-new pack or next month's top-up, it counts here right away.
+                    </p>
+                    <div class="row g-2">
+                        <div class="col-12 mt-1 mb-1">
+                            <h6 class="text-capitalize mb-0">Packs added</h6>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <a class="dashboard--card h-100" href="{{ route('admin.session-packs.index') }}">
+                                <h6 class="subtitle">This month</h6>
+                                <h2 class="title">{{ $packStats['packs_added_this_month'] }}</h2>
+                                <small class="text-muted d-block">{{ $packStats['this_month_label'] }}</small>
+                                <img src="{{ asset('/public/assets/admin/img/dashboard/pending.png') }}" alt="" class="dashboard-icon">
+                            </a>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <a class="dashboard--card h-100" href="{{ route('admin.session-packs.index') }}">
+                                <h6 class="subtitle">Last month</h6>
+                                <h2 class="title">{{ $packStats['packs_added_last_month'] }}</h2>
+                                <small class="text-muted d-block">{{ $packStats['last_month_label'] }}</small>
+                                <img src="{{ asset('/public/assets/admin/img/dashboard/confirmed.png') }}" alt="" class="dashboard-icon">
+                            </a>
+                        </div>
+
+                        <div class="col-12 mt-3 mb-1">
+                            <h6 class="text-capitalize mb-0">Sessions completed</h6>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <a class="dashboard--card h-100" href="{{ route('admin.session-packs.index', ['status' => 'completed']) }}">
+                                <h6 class="subtitle">This month</h6>
+                                <h2 class="title">{{ $packStats['sessions_completed_this_month'] }}</h2>
+                                <small class="text-muted d-block">{{ $packStats['this_month_label'] }}</small>
+                                <img src="{{ asset('/public/assets/admin/img/dashboard/packaging.png') }}" alt="" class="dashboard-icon">
+                            </a>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <a class="dashboard--card h-100" href="{{ route('admin.session-packs.index', ['status' => 'completed']) }}">
+                                <h6 class="subtitle">Last month</h6>
+                                <h2 class="title">{{ $packStats['sessions_completed_last_month'] }}</h2>
+                                <small class="text-muted d-block">{{ $packStats['last_month_label'] }}</small>
+                                <img src="{{ asset('/public/assets/admin/img/dashboard/packaging.png') }}" alt="" class="dashboard-icon">
+                            </a>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <a class="dashboard--card h-100" href="{{ route('admin.session-packs.index', ['status' => 'active']) }}">
+                                <h6 class="subtitle">In progress</h6>
+                                <h2 class="title">{{ $packStats['sessions_in_progress'] }}</h2>
+                                <small class="text-muted d-block">Right now</small>
+                                <img src="{{ asset('/public/assets/admin/img/dashboard/out-for-delivery.png') }}" alt="" class="dashboard-icon">
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="dashboard-statistics">
                 <div class="row g-1">
                     <div class="col-lg-8 col--xl-8">

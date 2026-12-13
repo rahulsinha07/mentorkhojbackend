@@ -288,9 +288,11 @@
             var username = meta ? meta.username : (prev.username || '');
             var aadhaarEl = row.querySelector('.item-mentor-aadhaar-value');
             var rowAadhaar = aadhaarEl ? normalizeAadhaarDigits(aadhaarEl.value) : '';
+            var nameOverrideEl = row.querySelector('.item-mentor-name-override');
+            var nameOverride = nameOverrideEl ? nameOverrideEl.value.trim() : '';
             snapshot.push({
                 id: parseInt(id, 10),
-                name: meta ? meta.name : (prev.name || ''),
+                name: nameOverride || (meta ? meta.name : (prev.name || '')),
                 username: username,
                 profile_url: username ? siteUrl + '/mentor/' + username : (prev.profile_url || null),
                 aadhaar: rowAadhaar || prev.aadhaar || (meta && meta.aadhaar ? normalizeAadhaarDigits(meta.aadhaar) : null) || null,
@@ -309,10 +311,20 @@
         var unitInput = row.querySelector('.item-unit');
         var rateInput = row.querySelector('.item-rate');
         var descInput = row.querySelector('.item-description');
+        var nameOverrideInput = row.querySelector('.item-mentor-name-override');
+        var nameOverrideHint = row.querySelector('.item-mentor-name-hint');
         if (!select || !serviceInput) return;
 
         var val = select.value;
         var siteUrl = cfg.mentorkhojSiteUrl || 'https://www.mentorkhoj.com';
+
+        if (val === '' || val === 'custom') {
+            if (nameOverrideInput) {
+                nameOverrideInput.classList.add('d-none');
+                nameOverrideInput.value = '';
+            }
+            if (nameOverrideHint) nameOverrideHint.classList.add('d-none');
+        }
 
         if (val === 'custom') {
             if (customInput) customInput.classList.remove('d-none');
@@ -342,9 +354,16 @@
         var meta = getMentorMeta(val);
         var defaultPrice = meta ? parseNum(meta.default_price, 0) : parseNum(opt ? opt.getAttribute('data-price') : 0, 0);
 
-        serviceInput.value = mentorName;
+        var overrideVal = nameOverrideInput ? nameOverrideInput.value.trim() : '';
+        serviceInput.value = overrideVal || mentorName;
         if (skuInput) skuInput.value = val;
         if (unitInput && !unitInput.value.trim()) unitInput.value = 'Session';
+
+        if (nameOverrideInput) {
+            nameOverrideInput.classList.remove('d-none');
+            nameOverrideInput.placeholder = mentorName ? 'Full name for invoice (default: ' + mentorName + ')' : 'Full name for invoice (optional)';
+        }
+        if (nameOverrideHint) nameOverrideHint.classList.remove('d-none');
 
         if (rateInput && forceRate && defaultPrice > 0) {
             rateInput.value = String(defaultPrice);
@@ -380,6 +399,7 @@
         var taxMode = getTaxMode();
         return {
             mentor_id: select ? select.value : '',
+            mentor_name_override: row.querySelector('.item-mentor-name-override') ? row.querySelector('.item-mentor-name-override').value.trim() : '',
             service_name: row.querySelector('.item-service') ? row.querySelector('.item-service').value : '',
             description: row.querySelector('.item-description') ? row.querySelector('.item-description').value : '',
             sku: row.querySelector('.item-sku') ? row.querySelector('.item-sku').value : '',
@@ -972,6 +992,20 @@
         customInput.value = useCustom ? (item.service_name || '') : '';
         customInput.placeholder = 'Custom item name';
         mentorCol.appendChild(customInput);
+
+        var nameOverrideInput = document.createElement('input');
+        nameOverrideInput.type = 'text';
+        nameOverrideInput.className = 'form-control item-mentor-name-override mt-1' + (!useCustom && mentorId ? '' : ' d-none');
+        nameOverrideInput.value = item.mentor_name_override || '';
+        nameOverrideInput.placeholder = 'Full name for invoice (optional)';
+        nameOverrideInput.autocomplete = 'off';
+        mentorCol.appendChild(nameOverrideInput);
+
+        var nameOverrideHint = document.createElement('small');
+        nameOverrideHint.className = 'text-muted item-mentor-name-hint' + (!useCustom && mentorId ? '' : ' d-none');
+        nameOverrideHint.textContent = "Type a full name to show on this invoice instead — doesn't change the mentor's profile";
+        mentorCol.appendChild(nameOverrideHint);
+
         row1.appendChild(mentorCol);
 
         row1.appendChild(labeledInput('Description', mkInput({

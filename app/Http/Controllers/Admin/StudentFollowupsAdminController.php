@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\CentralLogics\WhatsAppWebLink;
 use App\Http\Controllers\Controller;
 use App\Model\Mentor\MentorBooking;
+use App\Model\Mentor\MentorSessionCredit;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -47,6 +48,15 @@ class StudentFollowupsAdminController extends Controller
         $bookings = $query->get();
         $followups = $this->loadFollowups();
 
+        // Most recent pack grant/top-up per mentor+mentee pair, across every
+        // pack_type (paid/demo/free) they have — this is "when did we last
+        // add a pack for this student", independent of session completion.
+        $lastPackAddedAt = MentorSessionCredit::query()
+            ->select('mentor_id', 'mentee_user_id', 'last_granted_at')
+            ->get()
+            ->groupBy(fn ($c) => $c->mentor_id . ':' . $c->mentee_user_id)
+            ->map(fn ($group) => $group->max('last_granted_at'));
+
         $overdueSort = function ($at) {
             // null (never followed up) sorts as "most overdue" -- far in the past.
             return $at ?: \Carbon\Carbon::createFromTimestamp(0);
@@ -74,6 +84,7 @@ class StudentFollowupsAdminController extends Controller
                     'mentee' => $booking->mentee,
                     'sessions_completed' => 0,
                     'last_session_at' => null,
+                    'last_pack_added_at' => $lastPackAddedAt->get($key),
                     'followed_up_at' => isset($followups[$key]['at']) ? \Carbon\Carbon::parse($followups[$key]['at']) : null,
                 ];
             }
@@ -105,20 +116,15 @@ class StudentFollowupsAdminController extends Controller
 
     public function whatsapp(int $mentorId, int $menteeId): RedirectResponse
     {
-        $booking = MentorBooking::query()
-            ->where('mentor_id', $mentorId)
-            ->where('mentee_user_id', $menteeId)
-            ->where('status', 'completed')
-            ->with(['mentor', 'mentee'])
-            ->first();
+        $booking = $this->activeBooking($mentorId, $menteeId);
 
-        if (!$booking || !$booking->mentee) {
+        if (!$booking) {
             Toastr::error('No active mentorship found for this student.');
 
             return back();
         }
 
-        $studentName = trim(($booking->mentee->f_name ?? '') . ' ' . ($booking->mentee->l_name ?? ''));
+        $studentName = $this->fullName($booking->mentee);
         $text = WhatsAppWebLink::studentCheckIn($studentName, $booking->mentor->display_name ?? null);
         $url = WhatsAppWebLink::url($booking->mentee->phone, $text);
 
@@ -131,6 +137,48 @@ class StudentFollowupsAdminController extends Controller
         $this->recordFollowup($mentorId, $menteeId);
 
         return redirect()->away($url);
+    }
+
+    public function whatsappRenewal(int $mentorId, int $menteeId): RedirectResponse
+    {
+        $booking = $this->activeBooking($mentorId, $menteeId);
+
+        if (!$booking) {
+            Toastr::error('No active mentorship found for this student.');
+
+            return back();
+        }
+
+        $studentName = $this->fullName($booking->mentee);
+        $text = WhatsAppWebLink::renewalReminder($studentName, $booking->mentor->display_name ?? null);
+        $url = WhatsAppWebLink::url($booking->mentee->phone, $text);
+
+        if (!$url) {
+            Toastr::error('This student has no valid phone number saved.');
+
+            return back();
+        }
+
+        $this->recordFollowup($mentorId, $menteeId);
+
+        return redirect()->away($url);
+    }
+
+    private function activeBooking(int $mentorId, int $menteeId): ?MentorBooking
+    {
+        $booking = MentorBooking::query()
+            ->where('mentor_id', $mentorId)
+            ->where('mentee_user_id', $menteeId)
+            ->where('status', 'completed')
+            ->with(['mentor', 'mentee'])
+            ->first();
+
+        return ($booking && $booking->mentee) ? $booking : null;
+    }
+
+    private function fullName($user): string
+    {
+        return trim(($user->f_name ?? '') . ' ' . ($user->l_name ?? ''));
     }
 
     private function loadFollowups(): array

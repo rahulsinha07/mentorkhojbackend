@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\MentorEarningsAdminController;
 use App\Http\Controllers\Admin\MentorPayoutsAdminController;
 use App\Http\Controllers\Admin\StudentFollowupsAdminController;
 use App\Http\Controllers\Admin\MentorScheduleAdminController;
+use App\Http\Controllers\Admin\PyqAdminController;
 use App\Http\Controllers\Admin\ZohoSettingController;
 use App\Http\Controllers\Admin\SessionChatAdminController;
 use App\Http\Controllers\Admin\SeminarController;
@@ -141,6 +142,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::group(['prefix' => 'student-followups', 'as' => 'student-followups.', 'middleware' => ['module:pos_management']], function () {
             Route::get('/', [StudentFollowupsAdminController::class, 'index'])->name('index');
             Route::get('whatsapp/{mentorId}/{menteeId}', [StudentFollowupsAdminController::class, 'whatsapp'])->name('whatsapp');
+            Route::get('whatsapp-renewal/{mentorId}/{menteeId}', [StudentFollowupsAdminController::class, 'whatsappRenewal'])->name('whatsapp-renewal');
+        });
+
+        Route::group(['prefix' => 'pyq', 'as' => 'pyq.', 'middleware' => ['module:pos_management']], function () {
+            Route::get('/', [PyqAdminController::class, 'index'])->name('index');
+            Route::post('exams', [PyqAdminController::class, 'storeExam'])->name('exams.store');
+            Route::post('subjects', [PyqAdminController::class, 'storeSubject'])->name('subjects.store');
+            Route::post('topics', [PyqAdminController::class, 'storeTopic'])->name('topics.store');
+            Route::post('papers', [PyqAdminController::class, 'storePaper'])->name('papers.store');
+            Route::get('papers/{paperId}', [PyqAdminController::class, 'paperQuestions'])->name('papers.questions');
+            Route::post('papers/{paperId}/questions', [PyqAdminController::class, 'storeQuestion'])->name('papers.questions.store');
+            Route::delete('papers/{paperId}/questions/{questionId}', [PyqAdminController::class, 'destroyQuestion'])->name('papers.questions.destroy');
         });
 
         Route::group(['prefix' => 'schedules', 'as' => 'schedules.', 'middleware' => ['module:pos_management']], function () {
@@ -582,6 +595,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('bookings/{id}/send-payment-email', [CustomerController::class, 'sendPaymentReminder'])->name('send-payment-email');
             Route::post('{user_id}/session-credits', [CustomerController::class, 'storeSessionCredits'])->name('session-credits.store');
             Route::post('{user_id}/session-credits/schedule', [CustomerController::class, 'scheduleFromCredits'])->name('session-credits.schedule');
+            Route::post('{user_id}/pyq-access', [CustomerController::class, 'storePyqAccess'])->name('pyq-access.store');
             Route::post('{user_id}/session-messaging-toggle', [CustomerController::class, 'toggleSessionMessaging'])->name('session-messaging.toggle');
             Route::post('bookings/{id}/complete', [CustomerController::class, 'completeBooking'])->name('bookings.complete');
             Route::post('bookings/{id}/reschedule', [CustomerController::class, 'rescheduleBooking'])->name('bookings.reschedule');

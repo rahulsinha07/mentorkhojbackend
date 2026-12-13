@@ -154,6 +154,12 @@ class MentorSessionPackController extends Controller
             Toastr::success(translate('Payment marked as received'));
         }
 
+        try {
+            \App\CentralLogics\SessionPackInvoiceLogic::syncForCredit($credit, auth('admin')->id());
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('SessionPackInvoiceLogic::syncForCredit failed for credit ' . $credit->id . ': ' . $e->getMessage());
+        }
+
         return back();
     }
 }

@@ -77,6 +77,8 @@ class DashboardController extends Controller
 
         $data['recent_demos'] = $this->demoBooking->latest()->take(6)->get();
 
+        $packStats = $this->sessionPackStatsData();
+
         $data['top_mentees'] = $this->mentorBooking
             ->with(['mentee'])
             ->select('mentee_user_id', DB::raw('COUNT(*) as count'))
@@ -129,7 +131,49 @@ class DashboardController extends Controller
             'total'
         );
 
-        return view('admin-views.dashboard', compact('data', 'earning', 'orderStatisticsChart', 'demoStatisticsChart'));
+        return view('admin-views.dashboard', compact('data', 'earning', 'orderStatisticsChart', 'demoStatisticsChart', 'packStats'));
+    }
+
+    /**
+     * Session-pack activity that the booking-status cards above never show:
+     * a newly granted or topped-up pack starts life as status "assigned",
+     * outside every Requested/Confirmed/Completed/Cancelled bucket, so the
+     * admin never saw it reflected here. This always compares this month
+     * vs last month, independent of the Overall/Today/This Month selector
+     * above, since that selector is about the booking-status counts, not
+     * pack-granting activity.
+     *
+     * @return array
+     */
+    public function sessionPackStatsData(): array
+    {
+        $now = Carbon::now();
+        $thisMonthStart = $now->copy()->startOfMonth();
+        $thisMonthEnd = $now->copy()->endOfMonth();
+        $lastMonthStart = $now->copy()->subMonthNoOverflow()->startOfMonth();
+        $lastMonthEnd = $now->copy()->subMonthNoOverflow()->endOfMonth();
+
+        $packsAddedBetween = fn ($from, $to) => \App\Model\Mentor\MentorSessionCreditLedger::where('type', 'grant')
+            ->whereBetween('created_at', [$from, $to])
+            ->count();
+
+        $sessionsCompletedBetween = fn ($from, $to) => $this->mentorBooking->newQuery()
+            ->where('status', 'completed')
+            ->whereBetween('completed_at', [$from, $to])
+            ->count();
+
+        return [
+            'packs_added_this_month' => $packsAddedBetween($thisMonthStart, $thisMonthEnd),
+            'packs_added_last_month' => $packsAddedBetween($lastMonthStart, $lastMonthEnd),
+            'sessions_completed_this_month' => $sessionsCompletedBetween($thisMonthStart, $thisMonthEnd),
+            'sessions_completed_last_month' => $sessionsCompletedBetween($lastMonthStart, $lastMonthEnd),
+            'sessions_in_progress' => $this->mentorBooking->newQuery()
+                ->whereIn('status', ['assigned', 'requested', 'confirmed', 'reschedule_requested'])
+                ->whereIn('booking_source', ['credit', 'session'])
+                ->count(),
+            'this_month_label' => $thisMonthStart->format('M Y'),
+            'last_month_label' => $lastMonthStart->format('M Y'),
+        ];
     }
 
     /**

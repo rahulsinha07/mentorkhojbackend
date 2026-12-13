@@ -25,6 +25,14 @@
                 <div class="col-md-2"><input type="date" name="to_date" class="form-control" value="{{ request('to_date') }}"></div>
                 <div class="col-md-1"><input type="number" step="0.01" name="min_amount" class="form-control" placeholder="Min" value="{{ request('min_amount') }}"></div>
                 <div class="col-md-1"><input type="number" step="0.01" name="max_amount" class="form-control" placeholder="Max" value="{{ request('max_amount') }}"></div>
+                <div class="col-md-2">
+                    <select name="sort" class="form-control">
+                        <option value="date_desc" @selected(request('sort', 'date_desc') === 'date_desc')>Date: Newest first</option>
+                        <option value="date_asc" @selected(request('sort') === 'date_asc')>Date: Oldest first</option>
+                        <option value="amount_desc" @selected(request('sort') === 'amount_desc')>Amount: High to low</option>
+                        <option value="amount_asc" @selected(request('sort') === 'amount_asc')>Amount: Low to high</option>
+                    </select>
+                </div>
                 <div class="col-md-1"><button class="btn btn--primary w-100">{{ translate('Filter') }}</button></div>
             </form>
         </div>

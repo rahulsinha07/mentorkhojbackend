@@ -22,6 +22,18 @@
 </table>
 
 <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#059669;font-weight:700;">100% FREE — no payment required.</p>
-<p style="margin:0;font-size:14px;line-height:1.65;color:#475569;">We'll contact you on WhatsApp shortly to schedule your demo call.</p>
+<p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#475569;">We'll contact you on WhatsApp shortly to schedule your demo call.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:8px;">
+    <tr>
+        <td style="background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 18px;">
+            <p style="margin:0;font-size:14px;line-height:1.65;color:#334155;">
+                <strong style="color:#1e40af;">Need help now?</strong><br>
+                Call <a href="tel:{{ $brand['support_call_tel'] ?? '+919102695888' }}" style="color:#006161;text-decoration:none;font-weight:600;">{{ $brand['support_call_display'] ?? '+91 91026 95888' }}</a>
+                &middot; WhatsApp <a href="{{ $brand['support_whatsapp_url'] ?? 'https://wa.me/917366939888' }}" style="color:#006161;text-decoration:none;font-weight:600;">{{ $brand['support_whatsapp_display'] ?? '+91 73669 39888' }}</a>
+            </p>
+        </td>
+    </tr>
+</table>
 
 @include('email-templates.form._footer')

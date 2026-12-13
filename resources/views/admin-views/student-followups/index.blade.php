@@ -91,6 +91,7 @@
                                 <th>Phone</th>
                                 <th class="text-center">Sessions</th>
                                 <th>Last session</th>
+                                <th>Last pack added</th>
                                 <th>Last followed up</th>
                                 <th>Action</th>
                             </tr>
@@ -114,6 +115,7 @@
                                     <td>{{ $s['mentee']->phone ?? '—' }}</td>
                                     <td class="text-center">{{ $s['sessions_completed'] }}</td>
                                     <td>{{ $s['last_session_at'] ? $s['last_session_at']->format('d M Y') : '—' }}</td>
+                                    <td>{{ $s['last_pack_added_at'] ? $s['last_pack_added_at']->format('d M Y') : '—' }}</td>
                                     <td>
                                         @if($followedUp)
                                             <span class="badge {{ $isOverdue ? 'badge-soft-warning' : 'badge-soft-success' }}">
@@ -129,6 +131,12 @@
                                                target="_blank" rel="noopener"
                                                class="btn btn-sm btn-success">
                                                 <i class="tio-chat"></i> WhatsApp
+                                            </a>
+                                            <a href="{{ route('admin.student-followups.whatsapp-renewal', [$mentorId, $menteeId]) }}"
+                                               target="_blank" rel="noopener"
+                                               class="btn btn-sm btn-outline-warning"
+                                               title="Send a WhatsApp reminder to renew next month's pack">
+                                                <i class="tio-renew"></i> Renewal Reminder
                                             </a>
                                         @else
                                             <span class="text-muted small" title="No phone number saved for this student">No phone</span>

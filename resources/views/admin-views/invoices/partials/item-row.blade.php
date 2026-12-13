@@ -22,6 +22,11 @@
     }
     $mentorSnapshot = $mentorSnapshot ?? [];
     $mentorAadhaar = '';
+    $mentorDisplayName = $selectedMentorId ? optional($mentors->firstWhere('id', $selectedMentorId))->display_name : null;
+    $mentorNameOverride = '';
+    if ($selectedMentorId && !$customItem && trim((string) $serviceNameValue) !== trim((string) $mentorDisplayName)) {
+        $mentorNameOverride = $serviceNameValue;
+    }
     if ($selectedMentorId) {
         foreach ($mentorSnapshot as $snap) {
             if ((int) ($snap['id'] ?? 0) === (int) $selectedMentorId) {
@@ -62,6 +67,12 @@
                    value="{{ $customItem ? ($item['service_name'] ?? '') : '' }}"
                    placeholder="{{ translate('Custom item name') }}"
                    autocomplete="off">
+            <input type="text"
+                   class="form-control item-mentor-name-override mt-1 {{ $showAadhaar ? '' : 'd-none' }}"
+                   value="{{ $mentorNameOverride }}"
+                   placeholder="{{ $mentorDisplayName ? 'Full name for invoice (default: '.$mentorDisplayName.')' : 'Full name for invoice (optional)' }}"
+                   autocomplete="off">
+            <small class="text-muted {{ $showAadhaar ? '' : 'd-none' }} item-mentor-name-hint">Type a full name to show on this invoice instead — doesn't change the mentor's profile</small>
         </div>
         <div class="col-md-6">
             <label class="small text-muted mb-1 d-block">{{ translate('Description') }}</label>

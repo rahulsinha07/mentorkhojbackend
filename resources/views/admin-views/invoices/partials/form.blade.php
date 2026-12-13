@@ -322,5 +322,5 @@
         mentorkhojSiteUrl: @json($mentorSiteUrl),
     };
 </script>
-<script src="{{ asset('public/assets/admin/js/invoice-form.js') }}?v=14"></script>
+<script src="{{ asset('public/assets/admin/js/invoice-form.js') }}?v=15"></script>
 @endpush

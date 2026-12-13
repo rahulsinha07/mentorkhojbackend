@@ -8,6 +8,7 @@ use App\CentralLogics\CustomerProfileSync;
 use App\CentralLogics\Helpers;
 use App\CentralLogics\MentorBookingMailLogic;
 use App\CentralLogics\MentorSessionLifecycleLogic;
+use App\CentralLogics\PyqAccessLogic;
 use App\CentralLogics\SessionChatLogic;
 use App\CentralLogics\SessionCreditLogic;
 use App\Http\Controllers\Controller;
@@ -17,6 +18,8 @@ use App\Model\Mentor\Mentor;
 use App\Model\Mentor\MentorBooking;
 use App\Model\Mentor\MentorService;
 use App\Model\Mentor\MentorSessionCredit;
+use App\Model\Pyq\Exam;
+use App\Model\Pyq\StudentPyqAccess;
 use App\Model\SessionChatMessage;
 use App\Model\SessionChatMessagingOverride;
 use App\Model\Newsletter;
@@ -179,6 +182,12 @@ class CustomerController extends Controller
                 ->orderBy('display_name')
                 ->get(['id', 'display_name', 'username']);
 
+            $pyqExams = Exam::query()->where('is_enabled', true)->orderBy('sort_order')->get();
+            $pyqAccess = StudentPyqAccess::with('exam')
+                ->where('user_id', $id)
+                ->get()
+                ->keyBy('exam_id');
+
             return view('admin-views.customer.customer-view', compact(
                 'customer',
                 'orders',
@@ -190,7 +199,9 @@ class CustomerController extends Controller
                 'sessionCredits',
                 'creditsRemainingTotal',
                 'messagingPairs',
-                'activeMentors'
+                'activeMentors',
+                'pyqExams',
+                'pyqAccess'
             ));
         }
         Toastr::error(translate('Customer not found!'));
@@ -359,6 +370,40 @@ class CustomerController extends Controller
             }
 
             Toastr::success(translate('Sessions added'));
+        } catch (\Throwable $e) {
+            Toastr::error($e->getMessage());
+        }
+
+        return back();
+    }
+
+    public function storePyqAccess(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'exam_ids' => 'required|array|min:1',
+            'exam_ids.*' => 'integer|exists:exams,id',
+            'validity_unit' => 'required|in:days,months',
+            'validity_value' => $request->input('validity_unit') === 'days'
+                ? 'required|integer|min:1|max:365'
+                : 'required|integer|min:1|max:24',
+            'notes' => 'nullable|string|max:2000',
+        ], [
+            'exam_ids.required' => translate('Select at least one exam.'),
+        ]);
+
+        $customer = $this->user->findOrFail($id);
+
+        try {
+            PyqAccessLogic::grant(
+                $customer,
+                array_map('intval', $validated['exam_ids']),
+                (int) $validated['validity_value'],
+                $validated['validity_unit'],
+                $validated['notes'] ?? null,
+                auth('admin')->id()
+            );
+
+            Toastr::success(translate('PYQ access updated'));
         } catch (\Throwable $e) {
             Toastr::error($e->getMessage());
         }

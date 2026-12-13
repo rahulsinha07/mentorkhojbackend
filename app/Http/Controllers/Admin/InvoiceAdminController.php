@@ -47,7 +47,7 @@ class InvoiceAdminController extends Controller
 
     public function index(Request $request): View
     {
-        $query = Invoice::with('createdBy')->latest();
+        $query = Invoice::with('createdBy')->orderByDesc('invoice_date')->orderByDesc('id');
 
         if ($search = trim((string) $request->get('search'))) {
             $query->where(function ($q) use ($search) {
@@ -78,9 +78,9 @@ class InvoiceAdminController extends Controller
             $query->where('total_amount', '<=', (float) $max);
         }
 
-        $sort = $request->get('sort', 'latest');
-        if ($sort === 'oldest') {
-            $query->reorder('created_at', 'asc');
+        $sort = $request->get('sort', 'date_desc');
+        if ($sort === 'date_asc') {
+            $query->reorder('invoice_date', 'asc')->orderBy('id', 'asc');
         } elseif ($sort === 'amount_desc') {
             $query->reorder('total_amount', 'desc');
         } elseif ($sort === 'amount_asc') {

@@ -26,7 +26,7 @@ class InvoiceSentMail extends Mailable
         return $this->subject('Invoice ' . $this->invoice->invoice_number . ' from Mentorkhoj')
             ->view('emails.invoice-sent')
             ->with(['invoice' => $this->invoice])
-            ->attachData(InvoicePdfLogic::rawBytes($this->invoice), $filename, [
+            ->attachData(InvoicePdfLogic::rawBytes($this->invoice, true), $filename, [
                 'mime' => 'application/pdf',
             ]);
     }

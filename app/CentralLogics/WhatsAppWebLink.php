@@ -77,6 +77,17 @@ class WhatsAppWebLink
             .'Reply here anytime — happy to help!';
     }
 
+    public static function renewalReminder(string $studentName, ?string $mentorName = null): string
+    {
+        $greeting = trim($studentName) !== '' ? trim($studentName) : 'there';
+        $withMentor = $mentorName ? " with {$mentorName}" : '';
+
+        return "Hi {$greeting},\n\n"
+            ."This is a reminder from MentorKhoj to renew your mentorship pack{$withMentor} for next month.\n\n"
+            ."Your mentor keeps limited slots for each student, so confirming and completing the renewal payment soon helps us hold your regular session slots.\n\n"
+            .'Reply here to renew, or let us know if you have any questions!';
+    }
+
     public static function mentorWelcome(string $name, ?string $sessionNote = null): string
     {
         $greeting = trim($name) !== '' ? trim($name) : 'there';

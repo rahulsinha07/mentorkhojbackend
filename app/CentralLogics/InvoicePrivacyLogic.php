@@ -51,27 +51,23 @@ class InvoicePrivacyLogic
         return 'XXXX XXXX ' . substr($digits, -4);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Invoices are a customer-facing document: phone numbers and Aadhaar
+     * never belong on them, only names (and, when relevant, GSTIN/PAN for
+     * tax purposes). $maskPii controls email masking only; phone/Aadhaar
+     * are always omitted regardless.
+     *
+     * @return array<string, mixed>
+     */
     public static function customerDisplayForInvoice(object $invoice, bool $maskPii): array
     {
-        $phone = $invoice->customer_phone ?? null;
         $email = $invoice->customer_email ?? null;
-        $aadhaar = $invoice->customer_aadhaar ?? null;
-
-        if ($maskPii) {
-            return [
-                'name' => $invoice->customer_name,
-                'phone' => static::maskPhone($phone),
-                'email' => static::maskEmail($email),
-                'aadhaar' => static::maskAadhaar($aadhaar),
-            ];
-        }
 
         return [
             'name' => $invoice->customer_name,
-            'phone' => $phone,
-            'email' => $email,
-            'aadhaar' => $aadhaar,
+            'phone' => null,
+            'email' => $maskPii ? static::maskEmail($email) : $email,
+            'aadhaar' => null,
         ];
     }
 
@@ -88,13 +84,12 @@ class InvoicePrivacyLogic
                 continue;
             }
 
-            $aadhaar = $mentor['aadhaar'] ?? null;
             $display[] = [
                 'id' => $mentor['id'] ?? null,
                 'name' => $mentor['name'] ?? null,
                 'username' => $mentor['username'] ?? null,
                 'profile_url' => $mentor['profile_url'] ?? null,
-                'aadhaar' => $maskPii ? static::maskAadhaar($aadhaar) : $aadhaar,
+                'aadhaar' => null,
             ];
         }
 

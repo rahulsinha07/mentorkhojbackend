@@ -2,7 +2,7 @@
                 </tr>
                 {{-- Footer --}}
                 <tr>
-                    <td style="background-color:#0f172a;border-radius:0 0 16px 16px;padding:24px 32px;text-align:center;border:1px solid #1e293b;border-top:none;">
+                    <td bgcolor="#0f172a" style="background-color:#0f172a;border-radius:0 0 16px 16px;padding:24px 32px;text-align:center;border:1px solid #1e293b;border-top:none;">
                         <p style="margin:0 0 16px;font-size:13px;color:#94a3b8;line-height:1.6;">
                             Get the MentorKhoj app:
                             <a href="{{ $brand['play_store_url'] ?? 'https://play.google.com/store/apps/details?id=com.betterwitssoftware.mentorkhoj' }}" style="color:#5eead4;text-decoration:none;">Android</a>

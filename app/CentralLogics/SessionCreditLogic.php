@@ -139,6 +139,15 @@ class SessionCreditLogic
             MentorSessionLifecycleLogic::ensurePackSessionRows($credit);
             MentorBookingMailLogic::sendPackageAssignedEmails($credit);
 
+            // Keep the pack's invoice in sync automatically so admins never have
+            // to create or update it by hand. Never let an invoicing hiccup
+            // block the actual credit grant, which is the record that matters.
+            try {
+                SessionPackInvoiceLogic::syncForCredit($credit, $adminId);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('SessionPackInvoiceLogic::syncForCredit failed for credit ' . $credit->id . ': ' . $e->getMessage());
+            }
+
             return $credit;
         });
     }

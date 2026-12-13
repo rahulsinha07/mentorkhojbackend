@@ -85,8 +85,9 @@
 
                     <div class="form-group">
                         <div class="custom-control custom-checkbox d-flex align-items-center">
+                            <input type="hidden" name="remember" value="0">
                             <input type="checkbox" class="custom-control-input" id="termsCheckbox"
-                                name="remember">
+                                name="remember" value="1" checked>
                             <label class="custom-control-label text-muted m-0" for="termsCheckbox">
                                 {{translate('remember')}} {{translate('me')}}
                             </label>
