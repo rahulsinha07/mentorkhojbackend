@@ -39,7 +39,7 @@
     </div>
 
     @if(!empty($mentorsForAgreement))
-    <div class="card mt-3">
+    <div class="card mt-3" id="mentor-agreement">
         <div class="card-header">
             <h5 class="card-title mb-0">{{ translate('Mentor Service Agreement') }}</h5>
         </div>

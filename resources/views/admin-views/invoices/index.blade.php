@@ -67,6 +67,12 @@
                                 <a href="{{ route('admin.invoices.edit', $inv->id) }}" class="btn btn-xs btn--secondary">{{ translate('Edit') }}</a>
                             @endif
                             <a href="{{ route('admin.invoices.pdf', $inv->id) }}" class="btn btn-xs btn--success">{{ translate('PDF') }}</a>
+                            @php($agreementMentors = is_array($inv->mentor_snapshot) ? $inv->mentor_snapshot : [])
+                            @if(count($agreementMentors) === 1 && !empty($agreementMentors[0]['id']))
+                                <a href="{{ route('admin.invoices.mentor-agreement.pdf', [$inv->id, $agreementMentors[0]['id']]) }}" class="btn btn-xs btn--warning">{{ translate('Agreement') }}</a>
+                            @elseif(count($agreementMentors) > 1)
+                                <a href="{{ route('admin.invoices.show', $inv->id) }}#mentor-agreement" class="btn btn-xs btn--warning">{{ translate('Agreement') }}</a>
+                            @endif
                             <form action="{{ route('admin.invoices.duplicate', $inv->id) }}" method="post" class="d-inline">@csrf<button class="btn btn-xs btn--info">{{ translate('Duplicate') }}</button></form>
                         </td>
                     </tr>

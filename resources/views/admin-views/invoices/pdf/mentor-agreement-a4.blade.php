@@ -89,6 +89,7 @@
                 <div class="inv-box" style="margin-top:8px;">
                     <h4>Customer (Reference)</h4>
                     <strong>{{ $invoice->customer_name }}</strong><br>
+                    @if(!empty($customer_email_masked))Email: {{ $customer_email_masked }}<br>@endif
                     @if($invoice->classes_booked)Sessions booked: <strong>{{ $invoice->classes_booked }}</strong><br>@endif
                 </div>
             </td>

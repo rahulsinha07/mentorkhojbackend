@@ -6,6 +6,8 @@ use App\Model\Invoice\Invoice;
 use App\Model\Invoice\InvoiceItem;
 use App\Model\Invoice\InvoiceSetting;
 use App\Model\Mentor\Mentor;
+use App\Model\Mentor\MentorBooking;
+use App\Model\Mentor\MentorSessionCredit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -140,9 +142,31 @@ class MentorAgreementLogic
         return collect();
     }
 
-    /** Direct-booking invoices bill at the direct-booking rate; everything else (packs, etc.) keeps the shared rate. */
+    /**
+     * The fee percent actually applied to this invoice's underlying session
+     * pack or booking at the time it was granted/booked — not the current
+     * global default. Admins can (and do) override the fee per pack, and a
+     * pack granted at 20% must keep showing 20% in its agreement even if
+     * the site-wide default later changes.
+     */
     public static function feePercentForInvoice(Invoice $invoice): float
     {
+        if ($invoice->source_type === SessionPackInvoiceLogic::SOURCE_TYPE && $invoice->source_id) {
+            $credit = MentorSessionCredit::find($invoice->source_id);
+            if ($credit) {
+                return $credit->effectiveFeePercent();
+            }
+        }
+
+        if ($invoice->source_type === 'mentor_booking' && $invoice->source_id) {
+            $booking = MentorBooking::find($invoice->source_id);
+            if ($booking && (float) $booking->amount > 0 && $booking->platform_fee !== null) {
+                return round(((float) $booking->platform_fee / (float) $booking->amount) * 100, 2);
+            }
+        }
+
+        // No specific source to read an actual rate from (e.g. a manually
+        // created invoice) — fall back to today's site-wide default.
         return $invoice->source_type === 'mentor_booking'
             ? MentorLogic::directBookingPlatformFeePercent()
             : MentorLogic::platformFeePercent();
@@ -219,6 +243,8 @@ class MentorAgreementLogic
             '{upi_id}' => $upiId !== '' ? $upiId : 'not yet registered',
             '{invoice_number}' => $invoice->invoice_number,
             '{agreement_date}' => $invoice->invoice_date?->format('d M Y') ?? '—',
+            '{session_count}' => self::sessionCountLabel($invoice),
+            '{period_end_date}' => self::periodEndDate($invoice),
         ];
 
         $sections = [];
@@ -242,6 +268,8 @@ class MentorAgreementLogic
             '{upi_id}' => $upiId !== '' ? $upiId : 'not yet registered',
             '{invoice_number}' => $invoice->invoice_number,
             '{agreement_date}' => $invoice->invoice_date?->format('d M Y') ?? '—',
+            '{session_count}' => self::sessionCountLabel($invoice),
+            '{period_end_date}' => self::periodEndDate($invoice),
         ];
 
         $out = [];
@@ -269,6 +297,10 @@ class MentorAgreementLogic
             'invoice' => $invoice->loadMissing('items'),
             'mentor' => $mentor,
             'mentor_display' => $mentorDisplay,
+            // Always masked, regardless of $maskPii: this document leaves the
+            // admin panel into the mentor's hands, and the student's real
+            // email is never the mentor's to have.
+            'customer_email_masked' => InvoicePrivacyLogic::maskEmail($invoice->customer_email),
             'commercial' => $commercial,
             'terms_clauses' => static::termsClauses($invoice, $mentor),
             'payout_note' => config('mentor_agreement.payout_note'),
@@ -283,6 +315,20 @@ class MentorAgreementLogic
                 $invoice->currency === 'INR' ? 'Indian Rupees' : $invoice->currency
             ),
         ];
+    }
+
+    /** "4" when the pack's session count is known, else a neutral phrase that still reads correctly in the clause. */
+    private static function sessionCountLabel(Invoice $invoice): string
+    {
+        $count = (int) ($invoice->classes_booked ?? 0);
+
+        return $count > 0 ? (string) $count : 'the agreed number of';
+    }
+
+    /** One month after the agreement date — these are monthly session packs; no separate expiry is stored. */
+    private static function periodEndDate(Invoice $invoice): string
+    {
+        return $invoice->invoice_date ? $invoice->invoice_date->copy()->addMonth()->format('d M Y') : '—';
     }
 
     public static function mentorSlug(Mentor $mentor): string
