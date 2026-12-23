@@ -57,7 +57,9 @@ class SessionCreditLogic
         ?int $adminId = null,
         ?string $note = null,
         ?float $feePercent = null,
-        string $packType = 'paid'
+        string $packType = 'paid',
+        bool $forceFeePercent = false,
+        bool $silent = false
     ): MentorSessionCredit {
         if ($count < 1) {
             throw new \InvalidArgumentException('Session count must be at least 1.');
@@ -72,7 +74,7 @@ class SessionCreditLogic
             throw new \InvalidArgumentException('Total amount cannot be negative.');
         }
 
-        return DB::transaction(function () use ($mentee, $mentor, $count, $totalAmountGross, $adminId, $note, $feePercent, $packType) {
+        return DB::transaction(function () use ($mentee, $mentor, $count, $totalAmountGross, $adminId, $note, $feePercent, $packType, $forceFeePercent, $silent) {
             $credit = MentorSessionCredit::query()
                 ->where('mentee_user_id', $mentee->id)
                 ->where('mentor_id', $mentor->id)
@@ -98,6 +100,11 @@ class SessionCreditLogic
                     'granted_by_admin_id' => $adminId,
                 ]);
                 $credit = MentorSessionCredit::query()->whereKey($credit->id)->lockForUpdate()->first();
+            } elseif ($forceFeePercent && $feePercent !== null) {
+                // An explicit admin correction (e.g. fixing a wrong % picked
+                // during a cancellation reassignment) overrides even an
+                // already-established pack rate — unlike a routine top-up.
+                $credit->platform_fee_percent = $feePercent;
             }
 
             $credit->credits_total = (int) $credit->credits_total + $count;
@@ -137,7 +144,9 @@ class SessionCreditLogic
             $credit = $credit->fresh(['mentor', 'mentee']);
 
             MentorSessionLifecycleLogic::ensurePackSessionRows($credit);
-            MentorBookingMailLogic::sendPackageAssignedEmails($credit);
+            if (!$silent) {
+                MentorBookingMailLogic::sendPackageAssignedEmails($credit);
+            }
 
             // Keep the pack's invoice in sync automatically so admins never have
             // to create or update it by hand. Never let an invoicing hiccup

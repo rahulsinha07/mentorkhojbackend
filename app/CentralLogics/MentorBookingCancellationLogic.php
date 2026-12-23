@@ -111,10 +111,10 @@ class MentorBookingCancellationLogic
                 throw new \RuntimeException('This booking has no student on record to reassign.');
             }
 
+            // The same mentor is a valid target: that's how admin corrects a
+            // wrong platform fee % on a booking without actually moving it
+            // to someone else.
             $newMentor = Mentor::query()->findOrFail($newMentorId);
-            if ($newMentor->id === $booking->mentor_id) {
-                throw new \RuntimeException('Choose a different mentor to reassign this session to.');
-            }
 
             $amount = (float) $booking->amount;
             if ($amount <= 0) {
@@ -123,6 +123,12 @@ class MentorBookingCancellationLogic
 
             $reversedNet = self::reverseEarning($booking);
 
+            // forceFeePercent: admin is explicitly setting the fee % right
+            // now in the resolve modal — it must take effect even if this
+            // mentee+mentor already has an existing pack (e.g. a prior
+            // reassignment attempt with the wrong %), unlike a routine
+            // "Add Sessions" top-up, which must never silently change an
+            // already-funded pack's rate.
             $credit = SessionCreditLogic::grant(
                 $mentee,
                 $newMentor,
@@ -131,7 +137,9 @@ class MentorBookingCancellationLogic
                 $adminId,
                 'Reassigned from cancelled booking #'.$booking->id,
                 $feePercentOverride,
-                'paid'
+                'paid',
+                forceFeePercent: $feePercentOverride !== null,
+                silent: true
             );
             $credit = $credit->fresh(['mentor', 'mentee', 'bookings']);
             $newBooking = $credit->bookings->sortByDesc('id')->first();

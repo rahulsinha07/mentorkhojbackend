@@ -359,6 +359,25 @@ class MentorSessionLifecycleLogic
                 if (Schema::hasColumn('mentor_bookings', 'cancelled_at')) {
                     $booking->cancelled_at = now();
                 }
+
+                // This slot is being permanently removed from its pack (not
+                // just reopened for reschedule) — shrink the pack's totals to
+                // match, so "sessions remaining" and the per-session fund
+                // math for the rest of the pack aren't computed against a
+                // slot that will never be delivered. A $hadConsume slot
+                // already had its usage reversed above by restoreOnCancel();
+                // this only applies to one that was never consumed at all.
+                if ($isPack && !$hadConsume) {
+                    $credit = \App\Model\Mentor\MentorSessionCredit::query()
+                        ->whereKey($booking->session_credit_id)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($credit) {
+                        $credit->credits_total = max((int) $credit->credits_used, (int) $credit->credits_total - 1);
+                        $credit->fund_total = max(0.0, round((float) $credit->fund_total - (float) $booking->amount, 2));
+                        $credit->save();
+                    }
+                }
             }
 
             self::resetReminderFlags($booking);

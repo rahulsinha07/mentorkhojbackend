@@ -308,7 +308,8 @@
                                                    title="{{ translate('Resolve cancellation') }}"
                                                    data-toggle="modal" data-target="#resolveCancellationModal"
                                                    data-cancellation-id="{{ $booking->cancellation->id }}"
-                                                   data-mentor-id="{{ $booking->mentor_id }}">
+                                                   data-mentor-id="{{ $booking->mentor_id }}"
+                                                   data-amount="{{ $booking->amount }}">
                                                     <i class="tio-refresh"></i> {{ translate('Resolve') }}
                                                 </button>
                                             @endif
@@ -926,14 +927,27 @@
                         </div>
                     </div>
                     <div class="form-group" id="resolveReassignFields" style="display:none;">
-                        <label>{{ translate('New mentor') }}</label>
+                        <label>{{ translate('Mentor') }}</label>
                         <select name="mentor_id" id="resolveMentorId" class="form-control">
                             <option value="">{{ translate('Select mentor') }}</option>
                             @foreach(($activeMentors ?? collect()) as $mentor)
                                 <option value="{{ $mentor->id }}">{{ $mentor->display_name }} ({{ $mentor->username }})</option>
                             @endforeach
                         </select>
-                        <small class="text-muted">{{ translate('The same amount already paid moves to this mentor as a fresh session. The old mentor\'s schedule and earnings for this session are cleared.') }}</small>
+                        <small class="text-muted">{{ translate('The same amount already paid moves to this mentor as a fresh session, at the platform fee % you set below. Pick a different mentor to reassign, or the same mentor to just fix the fee %. The old booking\'s schedule and earnings are cleared either way.') }}</small>
+
+                        <label class="mt-3">{{ translate('Platform fee') }}</label>
+                        <select id="resolveFeeSelect" class="form-control">
+                            <option value="10">10%</option>
+                            <option value="15">15%</option>
+                            <option value="20" selected>20%</option>
+                            <option value="30">30%</option>
+                            <option value="custom">{{ translate('Custom') }}…</option>
+                        </select>
+                        <input type="number" id="resolveFeeCustom" class="form-control mt-2" min="0" max="100" step="0.01"
+                               placeholder="{{ translate('Enter custom %') }}" style="display:none;">
+                        <input type="hidden" name="platform_fee_percent" id="resolveFeePercent" value="20">
+                        <div class="alert alert-soft-info py-2 px-3 mt-2 mb-0" id="resolveFeePreview"></div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1188,13 +1202,48 @@
             $('#cancelBookingForm').attr('action', @json(route('admin.customer.bookings.cancel', ['id' => '__ID__'])).replace('__ID__', bookingId));
         });
 
+        const defaultPlatformFeePercent = {{ (float) \App\CentralLogics\MentorLogic::platformFeePercent() }};
+        let resolveBookingAmount = 0;
+
+        function resolveCurrentFeePercent() {
+            const selected = $('#resolveFeeSelect').val();
+            if (selected === 'custom') {
+                const custom = parseFloat($('#resolveFeeCustom').val());
+                return Number.isFinite(custom) && custom >= 0 && custom <= 100 ? custom : defaultPlatformFeePercent;
+            }
+            return parseFloat(selected) || defaultPlatformFeePercent;
+        }
+
+        function updateResolveFeePreview() {
+            const feePercent = resolveCurrentFeePercent();
+            $('#resolveFeePercent').val(feePercent);
+            const fee = resolveBookingAmount * (feePercent / 100);
+            const net = resolveBookingAmount - fee;
+            $('#resolveFeePreview').html(
+                '{{ translate('Session amount') }}: <strong>' + formatRupee(resolveBookingAmount) + '</strong><br>' +
+                '{{ translate('Platform fee') }} (' + feePercent + '%): <strong>− ' + formatRupee(fee) + '</strong><br>' +
+                '{{ translate('Mentor earns') }}: <strong>' + formatRupee(net) + '</strong>'
+            );
+        }
+
         $('#resolveCancellationModal').on('show.bs.modal', function (event) {
             const button = $(event.relatedTarget);
             const cancellationId = button.data('cancellation-id');
             $('#resolveCancellationForm').attr('action', @json(route('admin.customer.bookings.cancellations.resolve', ['cancellationId' => '__ID__'])).replace('__ID__', cancellationId));
-            $('#resolveMentorId option').each(function () {
-                $(this).prop('disabled', $(this).val() != '' && $(this).val() == button.data('mentor-id'));
-            });
+            resolveBookingAmount = parseFloat(button.data('amount')) || 0;
+            // Any mentor, including the one this booking already had, is a
+            // valid choice here — reassigning to the same mentor is how you
+            // fix a wrong platform fee % without touching a different mentor.
+            $('#resolveMentorId option').prop('disabled', false).prop('selected', false);
+            $('#resolveMentorId').val('');
+            $('#resolveFeeSelect').val(String(Math.round(defaultPlatformFeePercent)));
+            if ($('#resolveFeeSelect').val() === null) {
+                $('#resolveFeeSelect').val('custom');
+                $('#resolveFeeCustom').val(defaultPlatformFeePercent).show();
+            } else {
+                $('#resolveFeeCustom').hide();
+            }
+            updateResolveFeePreview();
             $('#resolutionRefund').prop('checked', true);
             $('#resolveReassignFields').hide();
         });
@@ -1204,7 +1253,11 @@
             $('#resolveMentorId').prop('required', $(this).val() === 'reassign');
         });
 
-        const defaultPlatformFeePercent = {{ (float) \App\CentralLogics\MentorLogic::platformFeePercent() }};
+        $('#resolveFeeSelect').on('change', function () {
+            $('#resolveFeeCustom').toggle($(this).val() === 'custom');
+            updateResolveFeePreview();
+        });
+        $('#resolveFeeCustom').on('input change', updateResolveFeePreview);
 
         function formatRupee(amount) {
             return '₹' + (Number(amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
