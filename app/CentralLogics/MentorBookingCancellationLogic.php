@@ -16,7 +16,12 @@ class MentorBookingCancellationLogic
      */
     public static function cancelAsAdmin(MentorBooking $booking, string $reason): MentorBooking
     {
-        return MentorSessionLifecycleLogic::cancelSession($booking, null, $reason);
+        // forceHardCancel: an admin cancel always terminates the booking,
+        // even for an untouched pack slot (never silently reopened as a free
+        // reschedule) — admin is about to decide refund vs. reassign.
+        // silent: no email/notification to the mentor or mentee — admin
+        // handles cancellations off-system for now.
+        return MentorSessionLifecycleLogic::cancelSession($booking, null, $reason, forceHardCancel: true, silent: true);
     }
 
     public static function pendingCancellations()
@@ -69,19 +74,8 @@ class MentorBookingCancellationLogic
             $cancellation->resolved_at = now();
             $cancellation->save();
 
-            $booking->loadMissing('mentee');
-            if ($booking->mentee_user_id) {
-                UserNotificationLogic::create(
-                    (int) $booking->mentee_user_id,
-                    'session_cancellation_refunded',
-                    'Session refunded',
-                    $walletTransactionId
-                        ? 'Your cancelled session amount has been credited to your wallet.'
-                        : 'Your session was cancelled. Our team will process your refund shortly.',
-                    UserNotificationLogic::sessionLink($booking, false),
-                    (int) $booking->id
-                );
-            }
+            // No email/notification to the student about the cancellation or
+            // its amount — admin handles that communication manually for now.
 
             return $cancellation->fresh('booking');
         });
@@ -160,16 +154,8 @@ class MentorBookingCancellationLogic
             $cancellation->resolved_at = now();
             $cancellation->save();
 
-            if ($booking->mentee_user_id) {
-                UserNotificationLogic::create(
-                    (int) $booking->mentee_user_id,
-                    'session_cancellation_reassigned',
-                    'Session reassigned',
-                    'Your cancelled session has been reassigned to a new mentor: '.($newMentor->display_name ?: 'your new mentor').'.',
-                    UserNotificationLogic::sessionLink($newBooking, false),
-                    (int) $newBooking->id
-                );
-            }
+            // No email/notification to the student about the reassignment —
+            // admin handles that communication manually for now.
 
             return $cancellation->fresh('booking', 'reassignedToBooking');
         });

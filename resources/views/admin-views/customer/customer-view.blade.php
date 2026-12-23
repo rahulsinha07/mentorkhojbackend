@@ -296,19 +296,21 @@
                                                 </form>
                                             @endif
                                             @if(\App\CentralLogics\SessionCreditLogic::canCancel($booking) && (string) $booking->mentor_payout_status !== 'paid')
-                                                <a class="action-btn text-danger" href="javascript:" title="{{ translate('Cancel session') }}"
+                                                <button type="button" class="btn btn-sm btn-outline-danger d-inline ml-1"
+                                                   title="{{ translate('Cancel session') }}"
                                                    data-toggle="modal" data-target="#cancelBookingModal"
                                                    data-booking-id="{{ $booking->id }}">
                                                     <i class="tio-close-circle-outlined"></i> {{ translate('Cancel') }}
-                                                </a>
+                                                </button>
                                             @endif
                                             @if($booking->status === 'cancelled' && $booking->cancellation && !$booking->cancellation->isResolved())
-                                                <a class="action-btn text-primary" href="javascript:" title="{{ translate('Resolve cancellation') }}"
+                                                <button type="button" class="btn btn-sm btn-primary d-inline ml-1"
+                                                   title="{{ translate('Resolve cancellation') }}"
                                                    data-toggle="modal" data-target="#resolveCancellationModal"
                                                    data-cancellation-id="{{ $booking->cancellation->id }}"
                                                    data-mentor-id="{{ $booking->mentor_id }}">
                                                     <i class="tio-refresh"></i> {{ translate('Resolve') }}
-                                                </a>
+                                                </button>
                                             @endif
                                             @if(in_array($booking->payment_status, ['pending', 'failed'], true))
                                                 <a class="action-btn" href="javascript:" title="{{ translate('Send payment email') }}"

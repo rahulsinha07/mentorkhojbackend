@@ -292,8 +292,13 @@ class MentorSessionLifecycleLogic
         });
     }
 
-    public static function cancelSession(MentorBooking $booking, ?User $actor, string $reason): MentorBooking
-    {
+    public static function cancelSession(
+        MentorBooking $booking,
+        ?User $actor,
+        string $reason,
+        bool $forceHardCancel = false,
+        bool $silent = false
+    ): MentorBooking {
         if (!SessionCreditLogic::canCancel($booking)) {
             throw new \RuntimeException('This session cannot be cancelled in its current state.');
         }
@@ -305,7 +310,7 @@ class MentorSessionLifecycleLogic
             throw new \RuntimeException('This session\'s mentor payout is already marked paid — mark the payout pending again first if you need to cancel it.');
         }
 
-        return DB::transaction(function () use ($booking, $actor, $reason) {
+        return DB::transaction(function () use ($booking, $actor, $reason, $forceHardCancel, $silent) {
             $booking = MentorBooking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
             if (!SessionCreditLogic::canCancel($booking)) {
@@ -327,8 +332,14 @@ class MentorSessionLifecycleLogic
                 $booking->meeting_link_source = null;
             }
 
+            // A plain reschedule-style cancel on an untouched pack slot just
+            // reopens it for the same mentor (handled below). An admin-driven
+            // cancel ($forceHardCancel) always terminates the booking for
+            // real, because the admin is about to decide what happens to the
+            // money (refund or reassign) — silently handing the student a
+            // free reschedule instead would make that decision meaningless.
             $slotRestored = false;
-            if ($isPack && !$hadConsume) {
+            if ($isPack && !$hadConsume && !$forceHardCancel) {
                 $slotRestored = true;
                 $booking->status = 'assigned';
                 $booking->preferred_date = null;
@@ -375,8 +386,10 @@ class MentorSessionLifecycleLogic
             }
 
             $fresh = $booking->fresh(['service', 'mentor', 'mentee']);
-            MentorBookingMailLogic::sendSessionCancelled($fresh, $reason, $slotRestored);
-            UserNotificationLogic::notifyCancelled($fresh, $slotRestored);
+            if (!$silent) {
+                MentorBookingMailLogic::sendSessionCancelled($fresh, $reason, $slotRestored);
+                UserNotificationLogic::notifyCancelled($fresh, $slotRestored);
+            }
 
             return $fresh;
         });
