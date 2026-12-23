@@ -52,6 +52,14 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card h-100 border-danger">
+                    <div class="card-body">
+                        <small class="text-muted">{{ translate('Cancellations — refunded or reassigned away') }}</small>
+                        <h4 class="mb-0 text-danger">{{ Helpers::set_symbol(abs($cancelledTotal)) }}</h4>
+                    </div>
+                </div>
+            </div>
         </div>
         <p class="text-muted small mb-3">
             {{ translate('Revenue and platform fee count the moment a pack\'s payment is confirmed — i.e. funds already collected — whether or not its sessions have been delivered yet. Total Revenue includes GST collected on top of the session price (actual cash in); for a manually-added session pack, the amount entered is the mentor\'s session price, and GST is computed on top of it here. Platform fee is taken only on the session price, never on GST, so GST never reduces what the mentor earns. "Paid out to mentors" only counts sessions actually delivered, since a mentor can\'t be paid for undelivered work.') }}

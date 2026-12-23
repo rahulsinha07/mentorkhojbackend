@@ -149,4 +149,9 @@ class MentorBooking extends Model
     {
         return $this->hasMany(MentorBookingEvent::class, 'mentor_booking_id')->orderByDesc('created_at');
     }
+
+    public function cancellation(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MentorBookingCancellation::class, 'mentor_booking_id')->latestOfMany();
+    }
 }

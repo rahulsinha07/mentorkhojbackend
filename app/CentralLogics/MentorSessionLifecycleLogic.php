@@ -292,10 +292,17 @@ class MentorSessionLifecycleLogic
         });
     }
 
-    public static function cancelSession(MentorBooking $booking, User $actor, string $reason): MentorBooking
+    public static function cancelSession(MentorBooking $booking, ?User $actor, string $reason): MentorBooking
     {
         if (!SessionCreditLogic::canCancel($booking)) {
             throw new \RuntimeException('This session cannot be cancelled in its current state.');
+        }
+        // A session whose mentor payout has already been settled in real money
+        // must not be silently cancelled out from under that payout — same
+        // rule as SessionCreditLogic::unmarkComplete(). Admin must mark the
+        // payout pending again first if a correction is genuinely needed.
+        if ((string) $booking->mentor_payout_status === 'paid') {
+            throw new \RuntimeException('This session\'s mentor payout is already marked paid — mark the payout pending again first if you need to cancel it.');
         }
 
         return DB::transaction(function () use ($booking, $actor, $reason) {
@@ -303,6 +310,9 @@ class MentorSessionLifecycleLogic
 
             if (!SessionCreditLogic::canCancel($booking)) {
                 throw new \RuntimeException('This session cannot be cancelled in its current state.');
+            }
+            if ((string) $booking->mentor_payout_status === 'paid') {
+                throw new \RuntimeException('This session\'s mentor payout is already marked paid — mark the payout pending again first if you need to cancel it.');
             }
 
             $isPack = SessionCreditLogic::isSessionPackBooking($booking);
@@ -333,7 +343,7 @@ class MentorSessionLifecycleLogic
                 $booking->status = 'cancelled';
                 $booking->cancellation_reason = $reason;
                 if (Schema::hasColumn('mentor_bookings', 'cancelled_by_user_id')) {
-                    $booking->cancelled_by_user_id = $actor->id;
+                    $booking->cancelled_by_user_id = $actor?->id;
                 }
                 if (Schema::hasColumn('mentor_bookings', 'cancelled_at')) {
                     $booking->cancelled_at = now();
@@ -348,10 +358,21 @@ class MentorSessionLifecycleLogic
             $booking->reschedule_proposed_time = null;
             $booking->save();
 
-            self::recordEvent($booking, $actor->id, 'session_cancelled', [
+            self::recordEvent($booking, $actor?->id, 'session_cancelled', [
                 'reason' => $reason,
                 'slot_restored' => $slotRestored,
             ]);
+
+            // Only a hard cancellation needs money/reassignment resolved —
+            // a pack slot merely reopened for the same mentor never touched
+            // earnings and has nothing to resolve.
+            if (!$slotRestored) {
+                \App\Model\Mentor\MentorBookingCancellation::create([
+                    'mentor_booking_id' => $booking->id,
+                    'cancelled_by_admin_id' => auth('admin')->id(),
+                    'reason' => $reason,
+                ]);
+            }
 
             $fresh = $booking->fresh(['service', 'mentor', 'mentee']);
             MentorBookingMailLogic::sendSessionCancelled($fresh, $reason, $slotRestored);

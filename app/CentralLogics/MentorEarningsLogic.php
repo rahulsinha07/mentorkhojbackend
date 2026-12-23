@@ -60,11 +60,19 @@ class MentorEarningsLogic
         $directlySettled = (float) \App\Model\Mentor\MentorBooking::where('mentor_id', $mentor->id)
             ->where('mentor_payout_status', 'paid')
             ->sum('mentor_net');
+        // Cancelled-and-refunded/reassigned sessions post a negative
+        // 'cancellation' row (see MentorBookingCancellationLogic) that's
+        // already folded into $net above — surface the total separately too
+        // so it can be shown to the mentor instead of silently disappearing.
+        $cancelled = (float) MentorEarning::where('mentor_id', $mentor->id)
+            ->where('type', 'cancellation')
+            ->sum('net');
 
         return [
             'gross' => round($gross, 2),
             'platform_fees' => round($fees, 2),
             'net' => round($net, 2),
+            'cancelled' => round($cancelled, 2),
             'paid_out' => round($paidOut + $directlySettled, 2),
             'available_balance' => round(max(0, $net - $paidOut - $pendingPayout - $directlySettled), 2),
             'pending_payout' => round($pendingPayout, 2),

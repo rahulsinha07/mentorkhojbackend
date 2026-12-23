@@ -261,6 +261,17 @@
                                     </td>
                                     <td class="text-center">
                                         <span class="badge badge-soft-info">{{ $booking->status }}</span>
+                                        @if($booking->status === 'cancelled' && $booking->cancellation)
+                                            @if(!$booking->cancellation->isResolved())
+                                                <br><span class="badge badge-soft-danger mt-1">{{ translate('Needs resolution') }}</span>
+                                            @elseif($booking->cancellation->resolved_as === 'refund')
+                                                <br><span class="badge badge-soft-secondary mt-1">{{ translate('Refunded to wallet') }}</span>
+                                            @elseif($booking->cancellation->resolved_as === 'reassign')
+                                                <br><span class="badge badge-soft-secondary mt-1">
+                                                    {{ translate('Reassigned to') }} {{ $booking->cancellation->reassignedToBooking?->mentor?->display_name ?? '—' }}
+                                                </span>
+                                            @endif
+                                        @endif
                                     </td>
                                     <td class="text-center">
                                         <div class="btn--container justify-content-center">
@@ -283,6 +294,21 @@
                                                         <i class="tio-checkmark-circle"></i> {{ translate('Complete') }}
                                                     </button>
                                                 </form>
+                                            @endif
+                                            @if(\App\CentralLogics\SessionCreditLogic::canCancel($booking) && (string) $booking->mentor_payout_status !== 'paid')
+                                                <a class="action-btn text-danger" href="javascript:" title="{{ translate('Cancel session') }}"
+                                                   data-toggle="modal" data-target="#cancelBookingModal"
+                                                   data-booking-id="{{ $booking->id }}">
+                                                    <i class="tio-close-circle-outlined"></i> {{ translate('Cancel') }}
+                                                </a>
+                                            @endif
+                                            @if($booking->status === 'cancelled' && $booking->cancellation && !$booking->cancellation->isResolved())
+                                                <a class="action-btn text-primary" href="javascript:" title="{{ translate('Resolve cancellation') }}"
+                                                   data-toggle="modal" data-target="#resolveCancellationModal"
+                                                   data-cancellation-id="{{ $booking->cancellation->id }}"
+                                                   data-mentor-id="{{ $booking->mentor_id }}">
+                                                    <i class="tio-refresh"></i> {{ translate('Resolve') }}
+                                                </a>
                                             @endif
                                             @if(in_array($booking->payment_status, ['pending', 'failed'], true))
                                                 <a class="action-btn" href="javascript:" title="{{ translate('Send payment email') }}"
@@ -854,6 +880,67 @@
             </form>
         </div>
     </div>
+
+    <div class="modal fade" id="cancelBookingModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" id="cancelBookingForm" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ translate('Cancel session') }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">{{ translate('This removes the session from the mentor\'s schedule. You\'ll choose what happens to the money — refund the student or reassign to a different mentor — as a separate next step.') }}</p>
+                    <div class="form-group mb-0">
+                        <label>{{ translate('Reason') }}</label>
+                        <textarea name="reason" class="form-control" rows="3" required placeholder="{{ translate('e.g. Student no longer wants to continue') }}"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ translate('Close') }}</button>
+                    <button type="submit" class="btn btn-danger">{{ translate('Cancel session') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resolveCancellationModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form method="post" id="resolveCancellationForm" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ translate('Resolve cancellation') }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <div class="custom-control custom-radio">
+                            <input type="radio" id="resolutionRefund" name="resolution" value="refund" class="custom-control-input" checked>
+                            <label class="custom-control-label" for="resolutionRefund">{{ translate('Refund to student wallet') }}</label>
+                        </div>
+                        <div class="custom-control custom-radio">
+                            <input type="radio" id="resolutionReassign" name="resolution" value="reassign" class="custom-control-input">
+                            <label class="custom-control-label" for="resolutionReassign">{{ translate('Reassign to a different mentor') }}</label>
+                        </div>
+                    </div>
+                    <div class="form-group" id="resolveReassignFields" style="display:none;">
+                        <label>{{ translate('New mentor') }}</label>
+                        <select name="mentor_id" id="resolveMentorId" class="form-control">
+                            <option value="">{{ translate('Select mentor') }}</option>
+                            @foreach(($activeMentors ?? collect()) as $mentor)
+                                <option value="{{ $mentor->id }}">{{ $mentor->display_name }} ({{ $mentor->username }})</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">{{ translate('The same amount already paid moves to this mentor as a fresh session. The old mentor\'s schedule and earnings for this session are cleared.') }}</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ translate('Close') }}</button>
+                    <button type="submit" class="btn btn--primary">{{ translate('Resolve') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
 
 @push('script_2')
@@ -1092,6 +1179,27 @@
             $('#rescheduleDate').attr('min', parts.date).val(button.data('date') || parts.date);
             $('#rescheduleTime').val(button.data('time') || parts.time);
             $('#rescheduleBookingForm').attr('action', @json(route('admin.customer.bookings.reschedule', ['id' => '__ID__'])).replace('__ID__', bookingId));
+        });
+
+        $('#cancelBookingModal').on('show.bs.modal', function (event) {
+            const bookingId = $(event.relatedTarget).data('booking-id');
+            $('#cancelBookingForm').attr('action', @json(route('admin.customer.bookings.cancel', ['id' => '__ID__'])).replace('__ID__', bookingId));
+        });
+
+        $('#resolveCancellationModal').on('show.bs.modal', function (event) {
+            const button = $(event.relatedTarget);
+            const cancellationId = button.data('cancellation-id');
+            $('#resolveCancellationForm').attr('action', @json(route('admin.customer.bookings.cancellations.resolve', ['cancellationId' => '__ID__'])).replace('__ID__', cancellationId));
+            $('#resolveMentorId option').each(function () {
+                $(this).prop('disabled', $(this).val() != '' && $(this).val() == button.data('mentor-id'));
+            });
+            $('#resolutionRefund').prop('checked', true);
+            $('#resolveReassignFields').hide();
+        });
+
+        $('input[name="resolution"]').on('change', function () {
+            $('#resolveReassignFields').toggle($(this).val() === 'reassign');
+            $('#resolveMentorId').prop('required', $(this).val() === 'reassign');
         });
 
         const defaultPlatformFeePercent = {{ (float) \App\CentralLogics\MentorLogic::platformFeePercent() }};

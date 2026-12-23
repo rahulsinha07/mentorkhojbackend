@@ -265,6 +265,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('bookings/{id}', [MentorBookingController::class, 'show'])->name('bookings.show');
             Route::post('bookings/{id}/send-payment-email', [MentorBookingController::class, 'sendPaymentReminder'])->name('bookings.send-payment-email');
             Route::post('bookings/{id}/complete', [MentorBookingController::class, 'complete'])->name('bookings.complete');
+            Route::post('bookings/{id}/cancel', [MentorBookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('bookings/cancellations/{cancellationId}/resolve', [MentorBookingController::class, 'resolveCancellation'])->name('bookings.cancellations.resolve');
             Route::post('bookings/{id}/toggle-mentor-payout', [MentorBookingController::class, 'toggleMentorPayout'])->name('bookings.toggle-mentor-payout');
             Route::post('bookings/{id}/reschedule', [MentorBookingController::class, 'reschedule'])->name('bookings.reschedule');
             Route::post('bookings/{id}/no-show', [MentorBookingController::class, 'markNoShowAdmin'])->name('bookings.no-show');
@@ -602,6 +604,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('{user_id}/pyq-access', [CustomerController::class, 'storePyqAccess'])->name('pyq-access.store');
             Route::post('{user_id}/session-messaging-toggle', [CustomerController::class, 'toggleSessionMessaging'])->name('session-messaging.toggle');
             Route::post('bookings/{id}/complete', [CustomerController::class, 'completeBooking'])->name('bookings.complete');
+            Route::post('bookings/{id}/cancel', [CustomerController::class, 'cancelBooking'])->name('bookings.cancel');
+            Route::post('bookings/cancellations/{cancellationId}/resolve', [CustomerController::class, 'resolveCancellation'])->name('bookings.cancellations.resolve');
             Route::post('bookings/{id}/reschedule', [CustomerController::class, 'rescheduleBooking'])->name('bookings.reschedule');
             Route::get('export', [CustomerController::class, 'exportCustomer'])->name('export');
 

@@ -436,14 +436,23 @@ class SessionChatLogic
                 }
             })
             ->pluck('id');
-        if ($demoIds->isEmpty()) {
+        if ($demoIds->isNotEmpty() && DB::table('demo_booking_mentors')
+            ->whereIn('demo_booking_id', $demoIds)
+            ->where('mentor_id', $mentorId)
+            ->exists()) {
+            return true;
+        }
+
+        // Any logged-in student may start a cold conversation with any
+        // published, active mentor — no prior booking/demo relationship
+        // required. This is the "message a mentor from their public
+        // profile/the mentors grid" entry point; the free-message cap,
+        // PII filter and attachment lockout all still apply normally.
+        if ($userId < 1) {
             return false;
         }
 
-        return DB::table('demo_booking_mentors')
-            ->whereIn('demo_booking_id', $demoIds)
-            ->where('mentor_id', $mentorId)
-            ->exists();
+        return Mentor::published()->where('id', $mentorId)->exists();
     }
 
     public static function menteeDemoIds(int $menteeUserId): \Illuminate\Support\Collection
@@ -471,14 +480,64 @@ class SessionChatLogic
         }
 
         $demoIds = self::menteeDemoIds($menteeUserId);
-        if ($demoIds->isEmpty()) {
+        if ($demoIds->isNotEmpty() && DB::table('demo_booking_mentors')
+            ->whereIn('demo_booking_id', $demoIds)
+            ->where('mentor_id', $mentorId)
+            ->exists()) {
+            return true;
+        }
+
+        // A student may have cold-messaged this mentor with no booking/demo
+        // tie at all (see studentCanAccess()) — once that first message
+        // exists, the mentor can always see and reply to it.
+        return SessionChatMessage::query()
+            ->where('mentor_id', $mentorId)
+            ->where('mentee_user_id', $menteeUserId)
+            ->exists();
+    }
+
+    /** No booking, no assigned demo, no paid pack tying this pair together. */
+    public static function isColdRelationship(int $menteeUserId, int $mentorId): bool
+    {
+        if (self::isSupportMentor($mentorId)) {
             return false;
         }
 
-        return DB::table('demo_booking_mentors')
+        if (MentorBooking::query()
+            ->where('mentee_user_id', $menteeUserId)
+            ->where('mentor_id', $mentorId)
+            ->exists()) {
+            return false;
+        }
+
+        $demoIds = self::menteeDemoIds($menteeUserId);
+        if ($demoIds->isNotEmpty() && DB::table('demo_booking_mentors')
             ->whereIn('demo_booking_id', $demoIds)
             ->where('mentor_id', $mentorId)
-            ->exists();
+            ->exists()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Abuse guard for the new "message any mentor cold" entry point: caps how
+     * many distinct brand-new conversations one student may start per day.
+     * Replying within an existing thread is never affected.
+     */
+    public const COLD_THREAD_DAILY_LIMIT = 15;
+
+    public static function coldThreadDailyCapReached(int $menteeUserId): bool
+    {
+        $count = SessionChatMessage::query()
+            ->where('mentee_user_id', $menteeUserId)
+            ->where('sender_role', 'mentee')
+            ->whereDate('created_at', Carbon::today())
+            ->distinct()
+            ->count('mentor_id');
+
+        return $count >= self::COLD_THREAD_DAILY_LIMIT;
     }
 
     public static function studentMessageCount(int $menteeUserId, int $mentorId): int
@@ -975,6 +1034,14 @@ class SessionChatLogic
             $mentorIds = $mentorIds->merge($fromDemo)->unique()->values();
         }
 
+        // Cold-started threads (messaged a mentor directly, no booking/demo).
+        $fromMessages = SessionChatMessage::query()
+            ->where('mentee_user_id', $menteeUserId)
+            ->distinct()
+            ->pluck('mentor_id')
+            ->map(fn ($id) => (int) $id);
+        $mentorIds = $mentorIds->merge($fromMessages)->unique()->values();
+
         // Always include ADMIN/support thread for every student.
         $mentorIds = $mentorIds
             ->reject(fn ($id) => (int) $id === $supportMentorId)
@@ -1066,6 +1133,15 @@ class SessionChatLogic
             }
             $menteeIds = $menteeIds->unique()->values();
         }
+
+        // Cold-started threads (a student messaged this mentor directly,
+        // no booking/demo tie).
+        $fromMessages = SessionChatMessage::query()
+            ->where('mentor_id', $mentorId)
+            ->distinct()
+            ->pluck('mentee_user_id')
+            ->map(fn ($id) => (int) $id);
+        $menteeIds = $menteeIds->merge($fromMessages)->unique()->values();
 
         $users = User::query()
             ->whereIn('id', $menteeIds)

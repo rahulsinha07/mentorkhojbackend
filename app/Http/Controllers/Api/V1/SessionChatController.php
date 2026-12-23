@@ -52,6 +52,8 @@ class SessionChatController extends Controller
         SessionChatLogic::markThreadRead((int) $user->id, $mentorId, $menteeUserId);
 
         $quota = SessionChatLogic::quotaPayload($menteeUserId, $mentorId);
+        $isSupport = SessionChatLogic::isSupportMentor($mentorId);
+        $mentor = $isSupport ? null : Mentor::query()->find($mentorId);
 
         return response()->json(array_merge([
             'ok' => true,
@@ -60,6 +62,14 @@ class SessionChatController extends Controller
             'chat_enabled' => true,
             'messages' => $messages,
             'unread_count' => 0,
+            // So a just-opened, zero-message thread (deep-linked before it
+            // exists in the threads list) can render a header without a
+            // second lookup.
+            'mentor_display_name' => $isSupport
+                ? SessionChatLogic::supportMentorDisplayName()
+                : ($mentor?->display_name ?? null),
+            'mentor_username' => $mentor?->username,
+            'mentor_headline' => $isSupport ? 'MentorKhoj support' : $mentor?->headline,
         ], $quota));
     }
 
@@ -128,6 +138,17 @@ class SessionChatController extends Controller
 
                 return response()->json(['errors' => [['message' => 'Chat not available']]], 403);
             }
+
+            if (SessionChatLogic::studentMessageCount($menteeUserId, $mentorId) === 0
+                && SessionChatLogic::isColdRelationship($menteeUserId, $mentorId)
+                && SessionChatLogic::coldThreadDailyCapReached($menteeUserId)) {
+                SessionChatLogic::deleteAttachment($stored['path'] ?? null);
+
+                return response()->json([
+                    'errors' => [['message' => "You've reached today's limit for starting new conversations. Please try again tomorrow."]],
+                ], 429);
+            }
+
             $senderRole = 'mentee';
         }
 

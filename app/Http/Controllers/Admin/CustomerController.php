@@ -142,7 +142,7 @@ class CustomerController extends Controller
             $customer->load('mentorProfile');
             $bookingStats = CustomerBookingStats::forUser((int) $id);
 
-            $mentorBookings = MentorBooking::with(['mentor', 'service'])
+            $mentorBookings = MentorBooking::with(['mentor', 'service', 'cancellation.reassignedToBooking.mentor'])
                 ->where('mentee_user_id', $id)
                 ->latest()
                 ->paginate(Helpers::getPagination(), ['*'], 'sessions_page');
@@ -456,6 +456,54 @@ class CustomerController extends Controller
         try {
             SessionCreditLogic::markComplete($booking, true);
             Toastr::success(translate('Session marked complete'));
+        } catch (\Throwable $e) {
+            Toastr::error($e->getMessage());
+        }
+
+        return back();
+    }
+
+    public function cancelBooking(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => 'required|string|max:2000',
+        ]);
+
+        $booking = MentorBooking::findOrFail($id);
+
+        try {
+            \App\CentralLogics\MentorBookingCancellationLogic::cancelAsAdmin($booking, $validated['reason']);
+            Toastr::success(translate('Session cancelled'));
+        } catch (\Throwable $e) {
+            Toastr::error($e->getMessage());
+        }
+
+        return back();
+    }
+
+    public function resolveCancellation(Request $request, int $cancellationId): RedirectResponse
+    {
+        $validated = $request->validate([
+            'resolution' => 'required|in:refund,reassign',
+            'mentor_id' => 'required_if:resolution,reassign|integer|exists:mentors,id',
+            'platform_fee_percent' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        $cancellation = \App\Model\Mentor\MentorBookingCancellation::findOrFail($cancellationId);
+
+        try {
+            if ($validated['resolution'] === 'refund') {
+                \App\CentralLogics\MentorBookingCancellationLogic::resolveAsRefund($cancellation, auth('admin')->id());
+                Toastr::success(translate('Refunded to student wallet'));
+            } else {
+                \App\CentralLogics\MentorBookingCancellationLogic::resolveAsReassign(
+                    $cancellation,
+                    (int) $validated['mentor_id'],
+                    auth('admin')->id(),
+                    isset($validated['platform_fee_percent']) ? (float) $validated['platform_fee_percent'] : null
+                );
+                Toastr::success(translate('Session reassigned to the new mentor'));
+            }
         } catch (\Throwable $e) {
             Toastr::error($e->getMessage());
         }

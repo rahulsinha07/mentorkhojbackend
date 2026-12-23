@@ -24,6 +24,12 @@ class MentorEarningsAdminController extends Controller
             ->first();
         $mentorPayout = round((float) $realizedTotals->net, 2);
 
+        // Cancelled sessions post a negative 'cancellation' row (see
+        // MentorBookingCancellationLogic) that's already folded into
+        // $mentorPayout above — break it out as its own figure too instead
+        // of letting it silently reduce "Paid out to mentors" with no trace.
+        $cancelledTotal = round((float) MentorEarning::where('type', 'cancellation')->sum('net'), 2);
+
         // --- Revenue / platform fee are cash-basis: money is "revenue" the
         // moment it's collected, not only once a session is delivered.
         // Direct (non-pack) bookings already work this way today — their
@@ -34,6 +40,7 @@ class MentorEarningsAdminController extends Controller
         // in the full pack amount the moment its payment is confirmed
         // instead, consistent with how direct bookings are already treated.
         $directEarnings = MentorEarning::query()
+            ->where('type', '!=', 'cancellation')
             ->where(function ($q) {
                 $q->where('type', 'document')
                     ->orWhereHas('booking', fn ($q2) => $q2->whereNull('session_credit_id'));
@@ -177,6 +184,7 @@ class MentorEarningsAdminController extends Controller
             'totalRevenue',
             'platformEarning',
             'mentorPayout',
+            'cancelledTotal',
             'gstOnEarning',
             'thisMonthRevenue',
             'thisMonthEarning',
