@@ -165,15 +165,25 @@
                                             </details>
                                         </td>
                                         <td>
-                                            <form method="post" action="{{ route('admin.mentor-payouts.mark-paid') }}" class="form-inline"
-                                                  onsubmit="return confirm('Mark {{ $c['count'] }} session(s) with this mentee as paid?');">
-                                                @csrf
-                                                <input type="hidden" name="booking_ids" value="{{ $comboIds }}">
-                                                <input type="hidden" name="method" value="upi">
-                                                <button type="submit" class="btn btn-sm btn-outline-success">
-                                                    Mark paid
-                                                </button>
-                                            </form>
+                                            <div class="d-flex flex-wrap align-items-center">
+                                                @if($c['mentee'] && optional(optional($m['mentor'])->user)->phone)
+                                                    @include('admin-views.partials._whatsapp-web-btn', [
+                                                        'url' => route('admin.mentor-payouts.whatsapp', ['mentor_id' => $mentorId, 'mentee_id' => $menteeId]),
+                                                        'class' => 'mr-1',
+                                                        'title' => 'Send payout breakdown to mentor on WhatsApp',
+                                                        'label' => 'WhatsApp',
+                                                    ])
+                                                @endif
+                                                <form method="post" action="{{ route('admin.mentor-payouts.mark-paid') }}" class="form-inline"
+                                                      onsubmit="return confirm('Mark {{ $c['count'] }} session(s) with this mentee as paid?');">
+                                                    @csrf
+                                                    <input type="hidden" name="booking_ids" value="{{ $comboIds }}">
+                                                    <input type="hidden" name="method" value="upi">
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                                        Mark paid
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach

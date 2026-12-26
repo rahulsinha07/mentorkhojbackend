@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\CentralLogics\Helpers;
 use App\CentralLogics\SessionCreditLogic;
+use App\CentralLogics\WhatsAppWebLink;
 use App\Http\Controllers\Controller;
 use App\Model\Invoice\InvoiceSetting;
 use App\Model\Mentor\MentorBooking;
@@ -31,7 +33,7 @@ class MentorPayoutsAdminController extends Controller
             ->where('status', 'completed')
             ->where('mentor_payout_status', 'pending')
             ->where('mentor_net', '>', 0)
-            ->with(['mentor', 'mentee', 'service']);
+            ->with(['mentor.user', 'mentee', 'service']);
 
         if ($search !== '') {
             $pendingQuery->where(function ($q) use ($search) {
@@ -190,5 +192,73 @@ class MentorPayoutsAdminController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * Send the mentor a WhatsApp breakdown of exactly which still-unpaid
+     * sessions with this mentee the payout covers — date, pack progress
+     * (e.g. "Session 2/4"), and the amount owed for each, so the mentor can
+     * match it against what actually lands in their account. No GST or
+     * platform-fee figures here; only what the mentor is being paid.
+     */
+    public function whatsapp(Request $request): RedirectResponse
+    {
+        $mentorId = (int) $request->query('mentor_id');
+        $menteeId = (int) $request->query('mentee_id');
+
+        $bookings = MentorBooking::query()
+            ->where('status', 'completed')
+            ->where('mentor_payout_status', 'pending')
+            ->where('mentor_net', '>', 0)
+            ->where('mentor_id', $mentorId)
+            ->where('mentee_user_id', $menteeId)
+            ->with(['mentor.user', 'mentee'])
+            ->orderBy('completed_at')
+            ->get();
+
+        if ($bookings->isEmpty()) {
+            Toastr::error('No pending payout sessions found for this mentor/mentee — it may already be marked paid.');
+
+            return back();
+        }
+
+        $mentor = $bookings->first()->mentor;
+        $mentee = $bookings->first()->mentee;
+        $phone = $mentor?->user?->phone;
+
+        if (!$phone) {
+            Toastr::error('No phone number on file for this mentor.');
+
+            return back();
+        }
+
+        $mentorName = $mentor->display_name ?: ($mentor->user->displayName() ?? 'there');
+        $menteeName = $mentee ? trim(($mentee->f_name ?? '').' '.($mentee->l_name ?? '')) : '';
+        $menteeName = $menteeName ?: ('Student #'.$menteeId);
+
+        $sessionLines = [];
+        $total = 0.0;
+        foreach ($bookings as $booking) {
+            $date = $booking->completed_at ? $booking->completed_at->format('d M Y') : '—';
+            $progress = $booking->session_number
+                ? ' (Session '.$booking->session_number.($booking->total_sessions ? '/'.$booking->total_sessions : '').')'
+                : '';
+            $net = (float) $booking->mentor_net;
+            $sessionLines[] = '• '.$date.$progress.' — '.Helpers::set_symbol($net);
+            $total += $net;
+        }
+
+        $url = WhatsAppWebLink::url(
+            (string) $phone,
+            WhatsAppWebLink::mentorPayoutNotice($mentorName, $menteeName, $sessionLines, Helpers::set_symbol($total))
+        );
+
+        if (!$url) {
+            Toastr::error("Could not build a WhatsApp link — check the mentor's phone number.");
+
+            return back();
+        }
+
+        return redirect()->away($url);
     }
 }

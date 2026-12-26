@@ -113,4 +113,23 @@ class WhatsAppWebLink
             ."Welcome to MentorKhoj! Thanks for joining as a mentor. We're glad to have you on the platform."
             .$tail;
     }
+
+    /**
+     * Payout breakdown for a mentor covering one or more completed, unpaid
+     * sessions with one mentee — so the mentor can match what they're being
+     * paid against which session. $sessionLines are pre-formatted strings,
+     * one per session (date, pack progress, amount); no GST/platform-fee
+     * figures belong here, only what the mentor actually receives.
+     */
+    public static function mentorPayoutNotice(string $mentorName, string $menteeName, array $sessionLines, string $total): string
+    {
+        $greeting = trim($mentorName) !== '' ? trim($mentorName) : 'there';
+        $lines = implode("\n", $sessionLines);
+
+        return "Hi {$greeting},\n\n"
+            ."Payout update for your session(s) with *{$menteeName}*:\n\n"
+            ."{$lines}\n\n"
+            ."Total: {$total}\n\n"
+            .'Reply here if anything looks off.';
+    }
 }

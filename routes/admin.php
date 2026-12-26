@@ -137,6 +137,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::group(['prefix' => 'mentor-payouts', 'as' => 'mentor-payouts.', 'middleware' => ['module:pos_management']], function () {
             Route::get('/', [MentorPayoutsAdminController::class, 'index'])->name('index');
             Route::post('mark-paid', [MentorPayoutsAdminController::class, 'markPaid'])->name('mark-paid');
+            Route::get('whatsapp', [MentorPayoutsAdminController::class, 'whatsapp'])->name('whatsapp');
         });
 
         Route::group(['prefix' => 'student-followups', 'as' => 'student-followups.', 'middleware' => ['module:pos_management']], function () {
