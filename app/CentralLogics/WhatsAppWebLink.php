@@ -41,19 +41,12 @@ class WhatsAppWebLink
         $greeting = trim($name) !== '' ? trim($name) : 'there';
         if ($program) {
             $refBit = $ref ? " ({$ref})" : '';
-            $nameLine = trim($name) !== '' ? trim($name) : '';
 
-            $text = "Hi {$greeting},\n\n"
-                ."This is MentorKhoj. Thanks for booking your *{$program}* demo{$refBit}.\n\n"
-                ."We'd love to walk you through how 1:1 mentorship can help with {$program}, and lock a demo slot that works for you.\n\n"
-                ."To match you with the right mentor, could you share a few details when you reply?\n\n"
-                ."Name : {$nameLine}\n"
-                ."Class : \n"
-                ."Place : \n"
-                .'Reason for mentorship : ';
+            $text = "Hi {$greeting}, this is MentorKhoj — thanks for booking your *{$program}* demo{$refBit}! "
+                .'Reply here to confirm a time that works for you.';
 
             if ($profileUrl) {
-                $text .= "\n\nCreate your student profile here:\n{$profileUrl}";
+                $text .= " You can also set up your student profile here: {$profileUrl}";
             }
 
             return $text;
