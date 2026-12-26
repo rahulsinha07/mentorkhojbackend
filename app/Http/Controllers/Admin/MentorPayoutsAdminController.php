@@ -267,6 +267,85 @@ class MentorPayoutsAdminController extends Controller
     }
 
     /**
+     * One consolidated WhatsApp message covering every mentee this mentor
+     * has a pending payout for, instead of one message per mentee — the
+     * full "what's owed across the board" picture in a single send.
+     */
+    public function whatsappAll(Request $request): RedirectResponse
+    {
+        $mentorId = (int) $request->query('mentor_id');
+
+        $bookings = MentorBooking::query()
+            ->where('status', 'completed')
+            ->where('mentor_payout_status', 'pending')
+            ->where('mentor_net', '>', 0)
+            ->where('mentor_id', $mentorId)
+            ->with(['mentor.user', 'mentee'])
+            ->orderBy('mentee_user_id')
+            ->orderBy('completed_at')
+            ->get();
+
+        if ($bookings->isEmpty()) {
+            Toastr::error('No pending payout sessions found for this mentor — it may already be fully paid.');
+
+            return back();
+        }
+
+        $mentor = $bookings->first()->mentor;
+        $phone = $mentor?->user?->phone;
+
+        if (!$phone) {
+            Toastr::error('No phone number on file for this mentor.');
+
+            return back();
+        }
+
+        $mentorName = $mentor->display_name ?: ($mentor->user->displayName() ?? 'there');
+
+        $byMentee = $bookings->groupBy('mentee_user_id');
+        $menteeGroups = [];
+        $grandTotal = 0.0;
+
+        foreach ($byMentee as $menteeId => $menteeBookings) {
+            $mentee = $menteeBookings->first()->mentee;
+            $menteeName = $mentee ? trim(($mentee->f_name ?? '').' '.($mentee->l_name ?? '')) : '';
+            $menteeName = $menteeName ?: ('Student #'.$menteeId);
+
+            $sessionLines = [];
+            $subtotal = 0.0;
+            foreach ($menteeBookings as $booking) {
+                $date = $booking->completed_at ? $booking->completed_at->format('d M Y') : '—';
+                $progress = $booking->session_number
+                    ? ' (Session '.$booking->session_number.($booking->total_sessions ? '/'.$booking->total_sessions : '').')'
+                    : '';
+                $net = (float) $booking->mentor_net;
+                $sessionLines[] = '• '.$date.$progress.' — '.Helpers::set_symbol($net);
+                $subtotal += $net;
+            }
+
+            $menteeGroups[] = [
+                'menteeName' => $menteeName,
+                'sessionLines' => $sessionLines,
+                'subtotal' => Helpers::set_symbol($subtotal),
+            ];
+            $grandTotal += $subtotal;
+        }
+
+        $url = WhatsAppWebLink::url(
+            (string) $phone,
+            WhatsAppWebLink::mentorPayoutNoticeAll($mentorName, $menteeGroups, Helpers::set_symbol($grandTotal))
+        );
+
+        if (!$url) {
+            Toastr::error("Could not build a WhatsApp link — check the mentor's phone number.");
+
+            return back();
+        }
+
+        return redirect()->away($url);
+    }
+
+    /**
      * End-to-end payout ledger for one mentor: lifetime earnings, a monthly
      * earned-vs-paid-out trend, and every completed session that counts
      * toward their earnings — paid or still pending — each with its own

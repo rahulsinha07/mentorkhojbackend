@@ -101,6 +101,14 @@
                         <div class="text-right">
                             <span class="text-muted small d-block">Owed</span>
                             <span class="h5 mb-0 text-danger">{{ Helpers::set_symbol($m['mentor_net']) }}</span>
+                            @if(optional(optional($m['mentor'])->user)->phone)
+                                @include('admin-views.partials._whatsapp-web-btn', [
+                                    'url' => route('admin.mentor-payouts.whatsapp-all', ['mentor_id' => $mentorId]),
+                                    'class' => 'mt-1',
+                                    'title' => 'Send one consolidated WhatsApp message covering every mentee this mentor is owed for',
+                                    'label' => 'WhatsApp all',
+                                ])
+                            @endif
                         </div>
                     </summary>
                     <div class="card-body">

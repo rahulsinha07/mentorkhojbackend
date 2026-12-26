@@ -138,6 +138,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('/', [MentorPayoutsAdminController::class, 'index'])->name('index');
             Route::post('mark-paid', [MentorPayoutsAdminController::class, 'markPaid'])->name('mark-paid');
             Route::get('whatsapp', [MentorPayoutsAdminController::class, 'whatsapp'])->name('whatsapp');
+            Route::get('whatsapp-all', [MentorPayoutsAdminController::class, 'whatsappAll'])->name('whatsapp-all');
             Route::get('{mentorId}/history', [MentorPayoutsAdminController::class, 'history'])->name('history');
             Route::get('{mentorId}/history/pdf', [MentorPayoutsAdminController::class, 'historyPdf'])->name('history.pdf');
             Route::get('{mentorId}/history/whatsapp', [MentorPayoutsAdminController::class, 'historyWhatsApp'])->name('history.whatsapp');

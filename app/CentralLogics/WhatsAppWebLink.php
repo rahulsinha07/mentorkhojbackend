@@ -132,4 +132,31 @@ class WhatsAppWebLink
             ."Total: {$total}\n\n"
             .'Reply here if anything looks off.';
     }
+
+    /**
+     * One consolidated payout breakdown covering every mentee with a
+     * pending payout for this mentor, in a single message — so the mentor
+     * gets the whole picture (every mentee, every session, every amount) at
+     * once instead of one WhatsApp message per mentee.
+     *
+     * @param list<array{menteeName: string, sessionLines: list<string>, subtotal: string}> $menteeGroups
+     */
+    public static function mentorPayoutNoticeAll(string $mentorName, array $menteeGroups, string $grandTotal): string
+    {
+        $greeting = trim($mentorName) !== '' ? trim($mentorName) : 'there';
+
+        $blocks = array_map(static function (array $group): string {
+            $lines = implode("\n", $group['sessionLines']);
+
+            return "*{$group['menteeName']}* (Subtotal: {$group['subtotal']})\n{$lines}";
+        }, $menteeGroups);
+
+        $body = implode("\n\n", $blocks);
+
+        return "Hi {$greeting},\n\n"
+            ."Here's your complete pending payout breakdown, across all students:\n\n"
+            ."{$body}\n\n"
+            ."Grand Total: {$grandTotal}\n\n"
+            .'Reply here if anything looks off.';
+    }
 }
