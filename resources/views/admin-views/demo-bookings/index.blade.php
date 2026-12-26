@@ -26,12 +26,12 @@
                     </div>
                 </a>
             </div>
-            @foreach(($verticals ?? []) as $key => $label)
+            @foreach(($verticals ?? []) as $key => $verticalLabel)
                 <div class="col-md-2 col-6 mb-2">
                     <a href="{{ route('admin.demo-bookings.index', ['vertical' => $key]) }}"
                        class="card text-decoration-none h-100 {{ ($filterVertical ?? '') === $key ? 'border-primary' : '' }}">
                         <div class="card-body py-3">
-                            <div class="text-muted small">{{ $label }}</div>
+                            <div class="text-muted small">{{ $verticalLabel }}</div>
                             <div class="h4 mb-0">{{ $counts[$key] ?? 0 }}</div>
                         </div>
                     </a>
