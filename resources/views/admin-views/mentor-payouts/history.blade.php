@@ -64,7 +64,7 @@
         <div class="card mb-3">
             <div class="card-header border-0">
                 <h5 class="mb-0">Monthly trend (last 12 months)</h5>
-                <small class="text-muted">Earned = sessions completed that month. Paid out = payouts actually recorded that month — a gap between the two bars is money earned but not yet settled.</small>
+                <small class="text-muted">Earned = sessions completed that month. Paid out = payouts actually recorded that month. These can differ in either direction: Earned &gt; Paid out means money earned that month is still pending; Paid out &gt; Earned means that month's payout run cleared a backlog of sessions completed in an earlier month (check the "Paid on" date in the ledger below against each session's own date to see exactly which sessions were caught up).</small>
             </div>
             <div class="card-body">
                 <div id="mentor-payout-history-chart" style="min-height: 320px;"></div>

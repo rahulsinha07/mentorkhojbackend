@@ -97,6 +97,11 @@
         @endforeach
         </tbody>
     </table>
+    <p style="font-size:9px;color:#777;margin:-8px 0 14px;">
+        "Earned" totals sessions by the month they were completed. "Paid Out" totals payments by the month they were actually processed, which can include catch-up
+        payments for sessions completed in an earlier month — so the two columns are not expected to match row-for-row. The Session-by-Session Ledger below gives
+        each session's own completion date and, once paid, its exact payment date, so every rupee here traces back to a specific session and a specific payment.
+    </p>
 
     <div class="stm-section-title">Session-by-Session Ledger</div>
     <table class="stm-table">
