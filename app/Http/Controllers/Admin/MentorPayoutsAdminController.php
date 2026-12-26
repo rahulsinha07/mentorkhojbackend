@@ -373,10 +373,10 @@ class MentorPayoutsAdminController extends Controller
     }
 
     /**
-     * Sends the same statement PDF to the mentor on WhatsApp (via the
-     * Cloud API, as a document, when configured) and otherwise falls back
-     * to opening WhatsApp Web with a link to it — mirroring the existing
-     * invoice WhatsApp flow.
+     * Opens WhatsApp (Web or the app) with the statement PDF link and a
+     * summary pre-filled to this mentor's number — the admin reviews it and
+     * clicks send themselves, same manual-click pattern as the other
+     * payout WhatsApp buttons. No automated API send.
      */
     public function historyWhatsApp(int $mentorId): RedirectResponse
     {
@@ -390,13 +390,8 @@ class MentorPayoutsAdminController extends Controller
         }
 
         $data = $this->buildHistoryData($mentorId);
-        $result = MentorPayoutWhatsAppLogic::send($mentor, $data, $phone);
-
-        if ($result['status'] === 'success') {
-            return back()->with('success', 'Payout statement sent on WhatsApp to '.($result['phone'] ?? $phone));
-        }
-
         $webUrl = MentorPayoutWhatsAppLogic::webUrl($mentor, $data, $phone);
+
         if (!$webUrl) {
             Toastr::error('Could not open WhatsApp.');
 
