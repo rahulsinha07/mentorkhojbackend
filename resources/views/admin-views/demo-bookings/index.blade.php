@@ -9,7 +9,7 @@
                 <span class="page-header-icon"><i class="tio-calendar-note"></i></span>
                 <span>Demo bookings <span class="badge badge-soft-secondary">{{ $total_all ?? 0 }}</span></span>
             </h1>
-            <p class="text-muted mb-0">Free demo form fills by LP: NEET · JEE · Tech · AI/ML.</p>
+            <p class="text-muted mb-0">Free demo form fills by LP: NEET · JEE · Tech · AI/ML · Bank Jobs.</p>
         </div>
 
         @if(session('success'))
