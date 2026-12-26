@@ -18,6 +18,14 @@
                 <a href="{{ route('admin.mentor.edit', $mentor->id) }}" class="btn btn-sm btn-outline-secondary">
                     Edit mentor
                 </a>
+                <a href="{{ route('admin.mentor-payouts.history.pdf', $mentor->id) }}" class="btn btn-sm btn-outline-primary" title="Download this statement as a PDF">
+                    <i class="tio-download-to"></i> Download PDF
+                </a>
+                @if(optional($mentor->user)->phone)
+                    <a href="{{ route('admin.mentor-payouts.history.whatsapp', $mentor->id) }}" class="btn btn-sm btn-outline-success" title="Send this statement PDF to the mentor on WhatsApp">
+                        <i class="tio-whatsapp"></i> Send PDF on WhatsApp
+                    </a>
+                @endif
             </div>
         </div>
 

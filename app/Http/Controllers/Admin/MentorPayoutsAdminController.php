@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\CentralLogics\Helpers;
+use App\CentralLogics\MentorPayoutStatementPdfLogic;
+use App\CentralLogics\MentorPayoutWhatsAppLogic;
 use App\CentralLogics\SessionCreditLogic;
 use App\CentralLogics\WhatsAppWebLink;
 use App\Http\Controllers\Controller;
@@ -275,6 +277,59 @@ class MentorPayoutsAdminController extends Controller
      */
     public function history(int $mentorId): View
     {
+        return view('admin-views.mentor-payouts.history', $this->buildHistoryData($mentorId));
+    }
+
+    /**
+     * Downloadable MentorKhoj-branded payout statement for one mentor —
+     * same ledger as the history page, as a PDF the admin can hand the
+     * mentor directly so "what we paid" and "what they received" can be
+     * checked against one document end to end.
+     */
+    public function historyPdf(int $mentorId)
+    {
+        $mentor = Mentor::with('user')->findOrFail($mentorId);
+
+        return MentorPayoutStatementPdfLogic::download($mentor, $this->buildHistoryData($mentorId));
+    }
+
+    /**
+     * Sends the same statement PDF to the mentor on WhatsApp (via the
+     * Cloud API, as a document, when configured) and otherwise falls back
+     * to opening WhatsApp Web with a link to it — mirroring the existing
+     * invoice WhatsApp flow.
+     */
+    public function historyWhatsApp(int $mentorId): RedirectResponse
+    {
+        $mentor = Mentor::with('user')->findOrFail($mentorId);
+        $phone = $mentor->user?->phone;
+
+        if (!$phone) {
+            Toastr::error('No phone number on file for this mentor.');
+
+            return back();
+        }
+
+        $data = $this->buildHistoryData($mentorId);
+        $result = MentorPayoutWhatsAppLogic::send($mentor, $data, $phone);
+
+        if ($result['status'] === 'success') {
+            return back()->with('success', 'Payout statement sent on WhatsApp to '.($result['phone'] ?? $phone));
+        }
+
+        $webUrl = MentorPayoutWhatsAppLogic::webUrl($mentor, $data, $phone);
+        if (!$webUrl) {
+            Toastr::error('Could not open WhatsApp.');
+
+            return back();
+        }
+
+        return redirect()->away($webUrl);
+    }
+
+    /** @return array<string, mixed> */
+    private function buildHistoryData(int $mentorId): array
+    {
         $mentor = Mentor::with('user')->findOrFail($mentorId);
 
         $bookings = MentorBooking::query()
@@ -322,9 +377,9 @@ class MentorPayoutsAdminController extends Controller
             $paidSeries[] = round($paidBuckets[$key] ?? 0, 2);
         }
 
-        return view('admin-views.mentor-payouts.history', compact(
+        return compact(
             'mentor', 'bookings', 'totalEarned', 'totalPaid', 'totalPending',
             'adminNames', 'months', 'earnedSeries', 'paidSeries'
-        ));
+        );
     }
 }
