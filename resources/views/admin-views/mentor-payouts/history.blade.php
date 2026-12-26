@@ -64,10 +64,33 @@
         <div class="card mb-3">
             <div class="card-header border-0">
                 <h5 class="mb-0">Monthly trend (last 12 months)</h5>
-                <small class="text-muted">Earned = sessions completed that month. Paid out = payouts actually recorded that month. These can differ in either direction: Earned &gt; Paid out means money earned that month is still pending; Paid out &gt; Earned means that month's payout run cleared a backlog of sessions completed in an earlier month (check the "Paid on" date in the ledger below against each session's own date to see exactly which sessions were caught up).</small>
+                <small class="text-muted">Earned = sessions completed that month. Paid out = payouts actually recorded that month — these can differ in either direction. The "Why they differ" column below is computed fresh from this mentor's own records every time this page loads, so it never goes stale as more payouts are recorded.</small>
             </div>
             <div class="card-body">
                 <div id="mentor-payout-history-chart" style="min-height: 320px;"></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-borderless table-thead-bordered table-nowrap card-table">
+                    <thead class="thead-light">
+                    <tr>
+                        <th>Month</th>
+                        <th class="text-right">Earned</th>
+                        <th class="text-right">Paid out</th>
+                        <th>Why they differ</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($months as $i => $m)
+                        @php $monthHasActivity = (($earnedSeries[$i] ?? 0) > 0) || (($paidSeries[$i] ?? 0) > 0); @endphp
+                        <tr>
+                            <td>{{ $m }}</td>
+                            <td class="text-right">{{ Helpers::set_symbol($earnedSeries[$i] ?? 0) }}</td>
+                            <td class="text-right">{{ Helpers::set_symbol($paidSeries[$i] ?? 0) }}</td>
+                            <td class="small text-muted">{{ $monthHasActivity ? ($monthlyNotes[$i] ?? '—') : '—' }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
 

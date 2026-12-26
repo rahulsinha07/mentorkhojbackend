@@ -81,28 +81,34 @@
     </table>
 
     <div class="stm-section-title">Month-wise Earnings (Last 12 Months)</div>
-    <table class="stm-table" style="width:60%;">
+    <table class="stm-table">
         <thead>
         <tr>
-            <th>Month</th>
-            <th class="num">Earned</th>
-            <th class="num">Paid Out</th>
+            <th style="width:13%;">Month</th>
+            <th class="num" style="width:15%;">Earned</th>
+            <th class="num" style="width:15%;">Paid Out</th>
+            <th>Why they differ (auto-generated from this mentor's own records)</th>
         </tr>
         </thead>
         <tbody>
         @foreach($months as $i => $m)
+            @php
+                $monthHasActivity = (($earnedSeries[$i] ?? 0) > 0) || (($paidSeries[$i] ?? 0) > 0);
+            @endphp
             <tr>
                 <td>{{ $m }}</td>
                 <td class="num">{{ $fmt($earnedSeries[$i] ?? 0) }}</td>
                 <td class="num">{{ $fmt($paidSeries[$i] ?? 0) }}</td>
+                <td>{{ $monthHasActivity ? ($monthlyNotes[$i] ?? '—') : '—' }}</td>
             </tr>
         @endforeach
         </tbody>
     </table>
     <p style="font-size:9px;color:#777;margin:-8px 0 14px;">
-        "Earned" totals sessions by the month they were completed. "Paid Out" totals payments by the month they were actually processed, which can include catch-up
-        payments for sessions completed in an earlier month — so the two columns are not expected to match row-for-row. The Session-by-Session Ledger below gives
-        each session's own completion date and, once paid, its exact payment date, so every rupee here traces back to a specific session and a specific payment.
+        "Earned" totals sessions by the month they were completed. "Paid Out" totals payments by the month they were actually processed. The "Why they differ" column
+        is computed fresh from this mentor's own booking records every time this statement is generated — it is not a fixed note, so it always reflects whatever has
+        actually been paid or is still pending as of today. The Session-by-Session Ledger below gives each session's own completion date and, once paid, its exact
+        payment date, so every rupee here traces back to a specific session and a specific payment.
     </p>
 
     <div class="stm-section-title">Session-by-Session Ledger</div>

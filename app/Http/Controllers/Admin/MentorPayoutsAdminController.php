@@ -427,33 +427,77 @@ class MentorPayoutsAdminController extends Controller
         // month the session happened (completed_at), "paid" buckets by the
         // month the payout was actually recorded (mentor_paid_at) — these
         // can differ, which is exactly the gap an admin needs to see.
+        //
+        // carriedIn/carriedOut track *why* they differ, per month, computed
+        // fresh from the same booking rows every time this runs — so the
+        // explanation never goes stale as more payouts are recorded:
+        //   - carriedIn: money paid out this month for a session that was
+        //     actually completed (earned) in an earlier month.
+        //   - carriedOut: money earned this month that was NOT paid out in
+        //     that same month — either still pending, or settled later.
         $earnedBuckets = [];
         $paidBuckets = [];
+        $carriedInBuckets = [];
+        $carriedOutBuckets = [];
         foreach ($bookings as $booking) {
-            if ($booking->completed_at) {
-                $key = $booking->completed_at->format('Y-m');
-                $earnedBuckets[$key] = ($earnedBuckets[$key] ?? 0) + (float) $booking->mentor_net;
+            $earnKey = $booking->completed_at?->format('Y-m');
+            if ($earnKey) {
+                $earnedBuckets[$earnKey] = ($earnedBuckets[$earnKey] ?? 0) + (float) $booking->mentor_net;
             }
-            if ($booking->mentor_payout_status === 'paid' && $booking->mentor_paid_at) {
-                $key = $booking->mentor_paid_at->format('Y-m');
-                $paidBuckets[$key] = ($paidBuckets[$key] ?? 0) + (float) $booking->mentor_net;
+
+            $isPaid = $booking->mentor_payout_status === 'paid' && $booking->mentor_paid_at;
+            $payKey = $isPaid ? $booking->mentor_paid_at->format('Y-m') : null;
+
+            if ($payKey) {
+                $paidBuckets[$payKey] = ($paidBuckets[$payKey] ?? 0) + (float) $booking->mentor_net;
+
+                if ($earnKey && $earnKey !== $payKey) {
+                    $carriedInBuckets[$payKey] = ($carriedInBuckets[$payKey] ?? 0) + (float) $booking->mentor_net;
+                }
+            }
+
+            if ($earnKey && $payKey !== $earnKey) {
+                $carriedOutBuckets[$earnKey] = ($carriedOutBuckets[$earnKey] ?? 0) + (float) $booking->mentor_net;
             }
         }
 
         $months = [];
         $earnedSeries = [];
         $paidSeries = [];
+        $monthlyNotes = [];
         for ($i = 11; $i >= 0; $i--) {
             $date = now()->subMonths($i);
             $key = $date->format('Y-m');
             $months[] = $date->format('M Y');
             $earnedSeries[] = round($earnedBuckets[$key] ?? 0, 2);
             $paidSeries[] = round($paidBuckets[$key] ?? 0, 2);
+            $monthlyNotes[] = static::describeMonthlyGap(
+                round($carriedInBuckets[$key] ?? 0, 2),
+                round($carriedOutBuckets[$key] ?? 0, 2)
+            );
         }
 
         return compact(
             'mentor', 'bookings', 'totalEarned', 'totalPaid', 'totalPending',
-            'adminNames', 'months', 'earnedSeries', 'paidSeries'
+            'adminNames', 'months', 'earnedSeries', 'paidSeries', 'monthlyNotes'
         );
+    }
+
+    /**
+     * Plain-language reason for that month's Earned/Paid Out gap, generated
+     * fresh from that month's own carry-in/carry-out totals — not a static
+     * caption, so it keeps describing whatever the live data says.
+     */
+    private static function describeMonthlyGap(float $carriedIn, float $carriedOut): string
+    {
+        $parts = [];
+        if ($carriedIn > 0.004) {
+            $parts[] = Helpers::set_symbol($carriedIn).' paid this month was earned in an earlier month';
+        }
+        if ($carriedOut > 0.004) {
+            $parts[] = Helpers::set_symbol($carriedOut).' earned this month is still pending or was paid later';
+        }
+
+        return $parts ? implode('; ', $parts) : 'Fully settled — paid the same month it was earned';
     }
 }
