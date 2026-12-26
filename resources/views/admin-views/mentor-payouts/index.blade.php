@@ -94,6 +94,9 @@
                                 @endif
                             </strong>
                             <span class="badge badge-soft-warning badge-pill ml-2">{{ $m['count'] }} session(s)</span>
+                            <a href="{{ route('admin.mentor-payouts.history', $mentorId) }}" class="btn btn-sm btn-outline-info ml-2" title="Full payout history &amp; earnings trend for this mentor">
+                                <i class="tio-chart-bar-1-outlined"></i> Payment history
+                            </a>
                         </div>
                         <div class="text-right">
                             <span class="text-muted small d-block">Owed</span>

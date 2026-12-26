@@ -6,7 +6,9 @@ use App\CentralLogics\Helpers;
 use App\CentralLogics\SessionCreditLogic;
 use App\CentralLogics\WhatsAppWebLink;
 use App\Http\Controllers\Controller;
+use App\Model\Admin;
 use App\Model\Invoice\InvoiceSetting;
+use App\Model\Mentor\Mentor;
 use App\Model\Mentor\MentorBooking;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Contracts\View\View;
@@ -260,5 +262,69 @@ class MentorPayoutsAdminController extends Controller
         }
 
         return redirect()->away($url);
+    }
+
+    /**
+     * End-to-end payout ledger for one mentor: lifetime earnings, a monthly
+     * earned-vs-paid-out trend, and every completed session that counts
+     * toward their earnings — paid or still pending — each with its own
+     * date, pack progress, and (once paid) exact payment date/time, method,
+     * reference and which admin marked it, so a "mentor says they weren't
+     * paid" dispute can be checked against a precise, timestamped record
+     * instead of just the pending-payouts list.
+     */
+    public function history(int $mentorId): View
+    {
+        $mentor = Mentor::with('user')->findOrFail($mentorId);
+
+        $bookings = MentorBooking::query()
+            ->where('mentor_id', $mentorId)
+            ->where('status', 'completed')
+            ->where('mentor_net', '>', 0)
+            ->with('mentee')
+            ->orderByDesc('completed_at')
+            ->get();
+
+        $totalEarned = round((float) $bookings->sum('mentor_net'), 2);
+        $paidBookings = $bookings->where('mentor_payout_status', 'paid');
+        $totalPaid = round((float) $paidBookings->sum('mentor_net'), 2);
+        $totalPending = round($totalEarned - $totalPaid, 2);
+
+        $adminNames = Admin::whereIn('id', $bookings->pluck('mentor_paid_by_admin_id')->filter()->unique()->values())
+            ->get(['id', 'f_name', 'l_name'])
+            ->mapWithKeys(fn ($a) => [$a->id => trim(($a->f_name ?? '').' '.($a->l_name ?? ''))]);
+
+        // Monthly trend over the last 12 months: "earned" buckets by the
+        // month the session happened (completed_at), "paid" buckets by the
+        // month the payout was actually recorded (mentor_paid_at) — these
+        // can differ, which is exactly the gap an admin needs to see.
+        $earnedBuckets = [];
+        $paidBuckets = [];
+        foreach ($bookings as $booking) {
+            if ($booking->completed_at) {
+                $key = $booking->completed_at->format('Y-m');
+                $earnedBuckets[$key] = ($earnedBuckets[$key] ?? 0) + (float) $booking->mentor_net;
+            }
+            if ($booking->mentor_payout_status === 'paid' && $booking->mentor_paid_at) {
+                $key = $booking->mentor_paid_at->format('Y-m');
+                $paidBuckets[$key] = ($paidBuckets[$key] ?? 0) + (float) $booking->mentor_net;
+            }
+        }
+
+        $months = [];
+        $earnedSeries = [];
+        $paidSeries = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
+            $key = $date->format('Y-m');
+            $months[] = $date->format('M Y');
+            $earnedSeries[] = round($earnedBuckets[$key] ?? 0, 2);
+            $paidSeries[] = round($paidBuckets[$key] ?? 0, 2);
+        }
+
+        return view('admin-views.mentor-payouts.history', compact(
+            'mentor', 'bookings', 'totalEarned', 'totalPaid', 'totalPending',
+            'adminNames', 'months', 'earnedSeries', 'paidSeries'
+        ));
     }
 }
