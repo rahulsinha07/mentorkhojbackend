@@ -162,6 +162,25 @@ class DemoBookingAdminController extends Controller
             ->with('success', $message);
     }
 
+    public function followUp(int $id)
+    {
+        $booking = DemoBooking::findOrFail($id);
+        $url = $booking->whatsappFollowUpUrl();
+
+        if (!$url) {
+            return redirect()
+                ->back()
+                ->with('success', 'No phone number on this lead — could not open the WhatsApp follow-up.');
+        }
+
+        $booking->update([
+            'last_followup_at' => now(),
+            'followup_count' => ($booking->followup_count ?? 0) + 1,
+        ]);
+
+        return redirect()->away($url);
+    }
+
     public function resendEmail(int $id, DemoBookingMailService $mail)
     {
         $booking = DemoBooking::findOrFail($id);

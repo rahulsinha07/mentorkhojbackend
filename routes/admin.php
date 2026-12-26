@@ -298,6 +298,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::put('{id}', [DemoBookingAdminController::class, 'update'])->name('update');
             Route::post('{id}/mentors', [DemoBookingAdminController::class, 'storeMentors'])->name('mentors.store');
             Route::post('{id}/resend-email', [DemoBookingAdminController::class, 'resendEmail'])->name('resend-email');
+            Route::get('{id}/follow-up', [DemoBookingAdminController::class, 'followUp'])->name('follow-up');
             Route::delete('{id}/mentors/{mentorId}', [DemoBookingAdminController::class, 'destroyMentor'])->name('mentors.destroy');
             Route::put('{id}/paid', [DemoBookingAdminController::class, 'updatePaid'])->name('paid.update');
             Route::delete('{id}', [DemoBookingAdminController::class, 'destroy'])->name('destroy');

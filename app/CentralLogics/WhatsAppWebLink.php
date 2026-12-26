@@ -41,12 +41,19 @@ class WhatsAppWebLink
         $greeting = trim($name) !== '' ? trim($name) : 'there';
         if ($program) {
             $refBit = $ref ? " ({$ref})" : '';
+            $nameLine = trim($name) !== '' ? trim($name) : '';
 
-            $text = "Hi {$greeting}, this is MentorKhoj — thanks for booking your *{$program}* demo{$refBit}! "
-                .'Reply here to confirm a time that works for you.';
+            $text = "Hi {$greeting},\n\n"
+                ."This is MentorKhoj. Thanks for booking your *{$program}* demo{$refBit}.\n\n"
+                ."We'd love to walk you through how 1:1 mentorship can help with {$program}, and lock a demo slot that works for you.\n\n"
+                ."To match you with the right mentor, could you share a few details when you reply?\n\n"
+                ."Name : {$nameLine}\n"
+                ."Class : \n"
+                ."Place : \n"
+                .'Reason for mentorship : ';
 
             if ($profileUrl) {
-                $text .= " You can also set up your student profile here: {$profileUrl}";
+                $text .= "\n\nCreate your student profile here:\n{$profileUrl}";
             }
 
             return $text;
@@ -55,6 +62,20 @@ class WhatsAppWebLink
         return "Hi {$greeting},\n\n"
             ."Welcome to MentorKhoj! You're set up as a student. We can help you find the right mentor and book a session.\n\n"
             .'Reply here anytime — happy to help.';
+    }
+
+    /**
+     * Second-touch nudge for a demo-booking lead who hasn't replied to the welcome message.
+     */
+    public static function studentFollowUp(string $name, ?string $program = null, ?string $ref = null): string
+    {
+        $greeting = trim($name) !== '' ? trim($name) : 'there';
+        $refBit = $ref ? " ({$ref})" : '';
+        $programBit = $program ? " *{$program}*" : '';
+
+        return "Hi {$greeting},\n\n"
+            ."Just following up on your{$programBit} demo{$refBit} — did you get a chance to see our last message?\n\n"
+            ."Let us know a time that works and we'll lock in your free session. Reply here anytime!";
     }
 
     public static function studentCheckIn(string $studentName, ?string $mentorName = null): string

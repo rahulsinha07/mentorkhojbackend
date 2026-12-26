@@ -109,6 +109,16 @@
                                     @if($b->whatsappWebUrl())
                                         @include('admin-views.partials._whatsapp-web-btn', ['url' => $b->whatsappWebUrl(), 'title' => 'Student welcome on WhatsApp'])
                                     @endif
+                                    @if($b->whatsappFollowUpUrl())
+                                        @include('admin-views.partials._whatsapp-web-btn', [
+                                            'url' => route('admin.demo-bookings.follow-up', $b->id),
+                                            'class' => 'admin-wa-followup-btn',
+                                            'label' => ((int) $b->followup_count) > 0 ? 'Follow-up '.((int) $b->followup_count).'x' : 'Follow-up',
+                                            'title' => $b->last_followup_at
+                                                ? 'Follow up again on WhatsApp (last: '.$b->last_followup_at->format('d M Y, h:i A').', '.((int) $b->followup_count).'x)'
+                                                : 'Send follow-up on WhatsApp',
+                                        ])
+                                    @endif
                                 </span>
                             </td>
                             <td>{{ $b->email ?: '—' }}</td>
@@ -135,8 +145,11 @@
                                     @if($b->last_communication_at)
                                         <div class="text-muted">{{ $b->last_communication_at->format('d M Y, h:i A') }}</div>
                                     @endif
-                                @else
+                                @elseif(!$b->last_followup_at)
                                     <span class="text-muted">—</span>
+                                @endif
+                                @if($b->last_followup_at)
+                                    <div class="text-muted">Follow-up sent: {{ $b->last_followup_at->format('d M Y, h:i A') }} ({{ (int) $b->followup_count }}x)</div>
                                 @endif
                             </td>
                             <td>{{ $b->created_at }}</td>
@@ -188,6 +201,9 @@
                             @if($b->admin_notes)
                                 <div class="text-dark mt-1">{{ \Illuminate\Support\Str::limit($b->admin_notes, 90) }}</div>
                             @endif
+                            @if($b->last_followup_at)
+                                <div class="text-muted mt-1">Follow-up sent: {{ $b->last_followup_at->format('d M Y, h:i A') }} ({{ (int) $b->followup_count }}x)</div>
+                            @endif
                         </div>
                         <div class="admin-mobile-booking-card__actions">
                             @if($b->whatsappWebUrl())
@@ -195,6 +211,14 @@
                                     'url' => $b->whatsappWebUrl(),
                                     'title' => 'Student welcome on WhatsApp',
                                     'label' => 'WhatsApp',
+                                ])
+                            @endif
+                            @if($b->whatsappFollowUpUrl())
+                                @include('admin-views.partials._whatsapp-web-btn', [
+                                    'url' => route('admin.demo-bookings.follow-up', $b->id),
+                                    'class' => 'admin-wa-followup-btn',
+                                    'title' => 'Send follow-up on WhatsApp',
+                                    'label' => 'Follow-up',
                                 ])
                             @endif
                             <a class="btn btn-outline-primary btn-sm"

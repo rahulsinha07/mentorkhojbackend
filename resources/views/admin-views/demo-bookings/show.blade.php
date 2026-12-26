@@ -59,6 +59,16 @@
                                         'label' => 'WhatsApp',
                                     ])
                                 @endif
+                                @if($booking->whatsappFollowUpUrl())
+                                    @include('admin-views.partials._whatsapp-web-btn', [
+                                        'url' => route('admin.demo-bookings.follow-up', $booking->id),
+                                        'class' => 'admin-wa-followup-btn',
+                                        'title' => $booking->last_followup_at
+                                            ? 'Follow up again on WhatsApp (last: '.$booking->last_followup_at->format('d M Y, h:i A').', '.((int) $booking->followup_count).'x)'
+                                            : 'Send follow-up on WhatsApp',
+                                        'label' => ((int) $booking->followup_count) > 0 ? 'Follow-up '.((int) $booking->followup_count).'x' : 'Follow-up',
+                                    ])
+                                @endif
                             </dd>
                             <dt class="col-sm-4">Email</dt>
                             <dd class="col-sm-8">
@@ -137,6 +147,11 @@
                             </div>
                             <button class="btn btn-primary" type="submit">Save</button>
                         </form>
+                        @if($booking->last_followup_at)
+                            <p class="text-muted small mt-2 mb-0">
+                                Follow-up sent: {{ $booking->last_followup_at->format('d M Y, h:i A') }} ({{ (int) $booking->followup_count }}x)
+                            </p>
+                        @endif
                     </div>
                 </div>
             </div>

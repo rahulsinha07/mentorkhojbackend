@@ -41,6 +41,8 @@ class DemoBooking extends Model
         'email_admin_sent_at',
         'admin_notes',
         'last_communication_at',
+        'last_followup_at',
+        'followup_count',
         'user_id',
         'profile_invite_token',
     ];
@@ -51,6 +53,7 @@ class DemoBooking extends Model
         'email_student_sent_at' => 'datetime',
         'email_admin_sent_at' => 'datetime',
         'last_communication_at' => 'datetime',
+        'last_followup_at' => 'datetime',
     ];
 
     public static function statuses(): array
@@ -84,6 +87,18 @@ class DemoBooking extends Model
                 $this->demoProgramLabel(),
                 trim((string) $this->booking_ref) ?: null,
                 DemoBookingClaimLogic::profileCtaUrl($this)
+            )
+        );
+    }
+
+    public function whatsappFollowUpUrl(): ?string
+    {
+        return WhatsAppWebLink::url(
+            (string) $this->phone,
+            WhatsAppWebLink::studentFollowUp(
+                trim((string) $this->name),
+                $this->demoProgramLabel(),
+                trim((string) $this->booking_ref) ?: null
             )
         );
     }
