@@ -59,8 +59,10 @@
             <td style="border:0;">
                 <div class="stm-box">
                     <h4>Total Earned (All Time)</h4>
-                    <div class="amt">{{ $fmt($totalEarned) }}</div>
-                    <div style="color:#777;font-size:9px;">{{ $bookings->count() }} completed session(s)</div>
+                    <table style="width:100%;border:0;border-collapse:collapse;">
+                        <tr><td class="amt" style="border:0;padding:0;">{{ $fmt($totalEarned) }}</td></tr>
+                        <tr><td style="border:0;padding:0;color:#777;font-size:9px;">{{ $bookings->count() }} completed session(s)</td></tr>
+                    </table>
                 </div>
             </td>
             <td style="border:0;">
